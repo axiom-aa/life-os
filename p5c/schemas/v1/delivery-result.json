@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "delivery-result.json",
+  "type": "object",
+  "required": [
+    "devices",
+    "sent",
+    "revoked",
+    "failed",
+    "statuses"
+  ],
+  "properties": {
+    "devices": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sent": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "revoked": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "failed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "statuses": {
+      "type": "array",
+      "items": {
+        "type": [
+          "integer",
+          "string"
+        ]
+      }
+    },
+    "trackingFailed": {
+      "type": "boolean"
+    }
+  }
+}

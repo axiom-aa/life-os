@@ -1,0 +1,4 @@
+[
+  "  '7. Be direct. Do not motivate. No exclamation marks. Never invent a date, number, person or fact that is not in the input. Do not mention task keys in sentences.',",
+  "    c.markedToday ? 'yes' : (c.nextAction ? 'next action' : 'no'),"
+]

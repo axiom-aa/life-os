@@ -1,0 +1,62 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "inbox.json",
+ "type": "object",
+ "required": [
+  "needsYouCount",
+  "items"
+ ],
+ "properties": {
+  "needsYouCount": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "ref",
+     "type",
+     "status",
+     "suggestedAction",
+     "suggestedArea",
+     "mentionCount",
+     "promotionSignal",
+     "confidence",
+     "needsYou",
+     "expected"
+    ],
+    "properties": {
+     "ref": {
+      "$ref": "common.json#/$defs/ref"
+     },
+     "suggestedArea": {
+      "$ref": "common.json#/$defs/refOrNull"
+     },
+     "mentionCount": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "confidence": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+     },
+     "sourceConversation": {
+      "$ref": "common.json#/$defs/refOrNull"
+     },
+     "created": {
+      "$ref": "common.json#/$defs/dateOrNull"
+     },
+     "needsYou": {
+      "type": "boolean"
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "notifications.json",
+  "allOf": [
+    {
+      "$ref": "envelope.json"
+    },
+    {
+      "type": "object",
+      "required": [
+        "resource",
+        "data"
+      ],
+      "properties": {
+        "resource": {
+          "const": "notifications"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "notifications",
+            "unreadCount",
+            "quietUntil"
+          ],
+          "properties": {
+            "notifications": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "createdAt",
+                  "localDate",
+                  "kind",
+                  "text",
+                  "subject",
+                  "status",
+                  "statusLabel",
+                  "heldUntil",
+                  "read",
+                  "readAt",
+                  "route",
+                  "privateOmitted",
+                  "channels"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^[A-Fa-f0-9]{8}-(?:[A-Fa-f0-9]{4}-){3}[A-Fa-f0-9]{12}$"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "localDate": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "statusLabel": {
+                    "type": "string"
+                  },
+                  "heldUntil": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "read": {
+                    "type": "boolean"
+                  },
+                  "readAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "route": {
+                    "type": "string"
+                  },
+                  "privateOmitted": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "channels": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "adapter",
+                        "status",
+                        "at"
+                      ],
+                      "properties": {
+                        "adapter": {
+                          "enum": [
+                            "email",
+                            "push"
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "delivered",
+                            "failed",
+                            "skipped"
+                          ]
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "maxItems": 50
+            },
+            "unreadCount": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "quietUntil": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

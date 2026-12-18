@@ -1,0 +1,72 @@
+{
+  "05_daily_briefing": [
+    {
+      "versionId": "1b8ec48d-5edf-40da-88b2-84ecd0e795e8",
+      "createdAt": "2026-12-15T04:45:21.137Z"
+    },
+    {
+      "versionId": "32db493a-60a3-43d6-9373-e832e9808935",
+      "createdAt": "2026-12-15T04:43:56.815Z"
+    },
+    {
+      "versionId": "a2cbe9ba-2d75-443e-8df2-6b11bb859064",
+      "createdAt": "2026-12-15T04:43:50.096Z"
+    },
+    {
+      "versionId": "53e345c7-1fc5-4315-82c4-a853d4ea2b5a",
+      "createdAt": "2026-12-15T04:28:15.381Z"
+    },
+    {
+      "versionId": "f2723071-12b5-43ef-872c-0781b9d79457",
+      "createdAt": "2026-12-15T04:04:39.162Z"
+    },
+    {
+      "versionId": "812ad0e1-7cae-4535-87c0-0fc378fedb25",
+      "createdAt": "2026-12-15T04:02:51.377Z"
+    },
+    {
+      "versionId": "ff04f891-93cc-4c0d-8ff1-e46f28f6933f",
+      "createdAt": "2026-12-15T04:02:43.914Z"
+    },
+    {
+      "versionId": "d5004b17-ca61-434b-9710-5e868b9e7cd3",
+      "createdAt": "2026-12-15T04:01:27.419Z"
+    },
+    {
+      "versionId": "18c861f3-e9b1-46ab-a868-4fbdbfa0ab82",
+      "createdAt": "2026-12-15T03:51:59.035Z"
+    }
+  ],
+  "05b_release_outbox": [
+    {
+      "versionId": "39bf6727-c58c-49d6-9e45-4ed1987f1859",
+      "createdAt": "2026-12-15T04:50:30.172Z"
+    },
+    {
+      "versionId": "aa52a216-a03a-418b-a6d2-6993bb50c945",
+      "createdAt": "2026-12-15T04:43:12.715Z"
+    }
+  ],
+  "sub_send_message": [
+    {
+      "versionId": "85378314-1e3c-4d95-81f7-a4c7b38d0514",
+      "createdAt": "2026-12-15T04:41:05.824Z"
+    }
+  ],
+  "api-read": [
+    {
+      "versionId": "3e669da0-44e2-4a06-a4f3-04e21b278b8a",
+      "createdAt": "2026-12-15T05:00:45.357Z"
+    },
+    {
+      "versionId": "43e55230-2f71-488b-8f0b-5a2520f56ce7",
+      "createdAt": "2026-11-27T19:27:48.179Z"
+    }
+  ],
+  "api-command": [
+    {
+      "versionId": "5628c284-752a-4ffd-af24-e414d5e7b8ca",
+      "createdAt": "2026-11-28T13:13:02.454Z"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "05_daily_briefing": [
+    {
+      "name": "Build candidates",
+      "valid": true
+    },
+    {
+      "name": "Briefing message",
+      "valid": true
+    }
+  ],
+  "sub_send_message": [
+    {
+      "name": "Load message",
+      "valid": true
+    },
+    {
+      "name": "Push?",
+      "valid": true
+    },
+    {
+      "name": "Send push",
+      "valid": true
+    },
+    {
+      "name": "Finish",
+      "valid": true
+    },
+    {
+      "name": "Record delivery",
+      "valid": true
+    },
+    {
+      "name": "Decide",
+      "valid": true
+    },
+    {
+      "name": "Mark sending",
+      "valid": true
+    },
+    {
+      "name": "Hold",
+      "valid": true
+    },
+    {
+      "name": "Out",
+      "valid": true
+    },
+    {
+      "name": "Read reservation",
+      "valid": true
+    },
+    {
+      "name": "Recheck",
+      "valid": true
+    },
+    {
+      "name": "Allowed?",
+      "valid": true
+    },
+    {
+      "name": "Return to hold",
+      "valid": true
+    }
+  ],
+  "api-read": [
+    {
+      "name": "Route",
+      "valid": true
+    },
+    {
+      "name": "Shape today",
+      "valid": true
+    },
+    {
+      "name": "Shape notifications",
+      "valid": true
+    }
+  ],
+  "api-command": [
+    {
+      "name": "Route",
+      "valid": true
+    },
+    {
+      "name": "Finish",
+      "valid": true
+    },
+    {
+      "name": "Mark read?",
+      "valid": true
+    },
+    {
+      "name": "Mark read",
+      "valid": true
+    }
+  ]
+}

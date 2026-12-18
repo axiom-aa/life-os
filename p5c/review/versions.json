@@ -1,0 +1,1558 @@
+{
+ "05_daily_briefing": {
+  "id": "mGeZonlj956YPZop",
+  "published": "1b8ec48d-5edf-40da-88b2-84ecd0e795e8",
+  "draft": "1b8ec48d-5edf-40da-88b2-84ecd0e795e8",
+  "updated": "2026-12-15T04:45:21.125Z",
+  "nodes": [
+   "06:30 daily",
+   "Context",
+   "Manual test",
+   "Test options",
+   "Build reads",
+   "Query Notion",
+   "Build candidates",
+   "Call model?",
+   "Call Chief of Staff",
+   "Validate",
+   "Retry?",
+   "Call Chief of Staff (retry)",
+   "Validate (retry)",
+   "Assemble briefing",
+   "Writes?",
+   "Read earlier briefing",
+   "Plan writes",
+   "Nothing to check?",
+   "Read task",
+   "Decide writes",
+   "Nothing to write?",
+   "Write Scheduled For",
+   "Read back",
+   "Check writes",
+   "Collect writes",
+   "Store briefing",
+   "Result",
+   "Ping?",
+   "Ping healthchecks",
+   "Failed?",
+   "Stop and Error",
+   "Done",
+   "Briefing message",
+   "Send briefing"
+  ],
+  "edges": {
+   "06:30 daily": {
+    "main": [
+     [
+      {
+       "node": "Context",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Context": {
+    "main": [
+     [
+      {
+       "node": "Build reads",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Manual test": {
+    "main": [
+     [
+      {
+       "node": "Test options",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Test options": {
+    "main": [
+     [
+      {
+       "node": "Context",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Build reads": {
+    "main": [
+     [
+      {
+       "node": "Query Notion",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Query Notion": {
+    "main": [
+     [
+      {
+       "node": "Build candidates",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Build candidates": {
+    "main": [
+     [
+      {
+       "node": "Call model?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Call model?": {
+    "main": [
+     [
+      {
+       "node": "Call Chief of Staff",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Validate",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Call Chief of Staff": {
+    "main": [
+     [
+      {
+       "node": "Validate",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Validate": {
+    "main": [
+     [
+      {
+       "node": "Retry?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Retry?": {
+    "main": [
+     [
+      {
+       "node": "Call Chief of Staff (retry)",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Assemble briefing",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Call Chief of Staff (retry)": {
+    "main": [
+     [
+      {
+       "node": "Validate (retry)",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Validate (retry)": {
+    "main": [
+     [
+      {
+       "node": "Assemble briefing",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Assemble briefing": {
+    "main": [
+     [
+      {
+       "node": "Writes?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Writes?": {
+    "main": [
+     [
+      {
+       "node": "Read earlier briefing",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Result",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read earlier briefing": {
+    "main": [
+     [
+      {
+       "node": "Plan writes",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Plan writes": {
+    "main": [
+     [
+      {
+       "node": "Nothing to check?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Nothing to check?": {
+    "main": [
+     [
+      {
+       "node": "Collect writes",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Read task",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read task": {
+    "main": [
+     [
+      {
+       "node": "Decide writes",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Decide writes": {
+    "main": [
+     [
+      {
+       "node": "Nothing to write?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Nothing to write?": {
+    "main": [
+     [
+      {
+       "node": "Collect writes",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Write Scheduled For",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Write Scheduled For": {
+    "main": [
+     [
+      {
+       "node": "Read back",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read back": {
+    "main": [
+     [
+      {
+       "node": "Check writes",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Check writes": {
+    "main": [
+     [
+      {
+       "node": "Collect writes",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Collect writes": {
+    "main": [
+     [
+      {
+       "node": "Store briefing",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Result": {
+    "main": [
+     [
+      {
+       "node": "Ping?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Ping?": {
+    "main": [
+     [
+      {
+       "node": "Ping healthchecks",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Failed?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Ping healthchecks": {
+    "main": [
+     [
+      {
+       "node": "Failed?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Failed?": {
+    "main": [
+     [
+      {
+       "node": "Stop and Error",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Done",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Store briefing": {
+    "main": [
+     [
+      {
+       "node": "Briefing message",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Briefing message": {
+    "main": [
+     [
+      {
+       "node": "Send briefing",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Send briefing": {
+    "main": [
+     [
+      {
+       "node": "Result",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   }
+  }
+ },
+ "sub_send_message": {
+  "id": "vS1j0eLUwx0QVS1W",
+  "published": "85378314-1e3c-4d95-81f7-a4c7b38d0514",
+  "draft": "85378314-1e3c-4d95-81f7-a4c7b38d0514",
+  "updated": "2026-12-15T04:41:16.667Z",
+  "nodes": [
+   "In",
+   "Prepare",
+   "New?",
+   "Store message",
+   "Load message",
+   "Decide",
+   "Send?",
+   "Mark sending",
+   "Email?",
+   "Send email",
+   "Finish",
+   "Hold?",
+   "Hold",
+   "Out",
+   "Record delivery"
+  ],
+  "edges": {
+   "In": {
+    "main": [
+     [
+      {
+       "node": "Prepare",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Prepare": {
+    "main": [
+     [
+      {
+       "node": "New?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "New?": {
+    "main": [
+     [
+      {
+       "node": "Store message",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Load message",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Store message": {
+    "main": [
+     [
+      {
+       "node": "Load message",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Load message": {
+    "main": [
+     [
+      {
+       "node": "Decide",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Decide": {
+    "main": [
+     [
+      {
+       "node": "Send?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Send?": {
+    "main": [
+     [
+      {
+       "node": "Mark sending",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Hold?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Mark sending": {
+    "main": [
+     [
+      {
+       "node": "Email?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Email?": {
+    "main": [
+     [
+      {
+       "node": "Send email",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Send email": {
+    "main": [
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Finish": {
+    "main": [
+     [
+      {
+       "node": "Record delivery",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Hold?": {
+    "main": [
+     [
+      {
+       "node": "Hold",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Out",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Hold": {
+    "main": [
+     [
+      {
+       "node": "Out",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Record delivery": {
+    "main": [
+     [
+      {
+       "node": "Out",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   }
+  }
+ },
+ "05b_release_outbox": {
+  "id": "JvuqyhuaFACDtNBk",
+  "published": "39bf6727-c58c-49d6-9e45-4ed1987f1859",
+  "draft": "39bf6727-c58c-49d6-9e45-4ed1987f1859",
+  "updated": "2026-12-15T04:50:30.162Z",
+  "nodes": [
+   "Every 15 min (not 03:00–04:59)",
+   "Due messages",
+   "Any due?",
+   "Release each",
+   "Nothing due"
+  ],
+  "edges": {
+   "Due messages": {
+    "main": [
+     [
+      {
+       "node": "Any due?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Any due?": {
+    "main": [
+     [
+      {
+       "node": "Release each",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Nothing due",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Every 15 min (not 03:00–04:59)": {
+    "main": [
+     [
+      {
+       "node": "Due messages",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   }
+  }
+ },
+ "api-read": {
+  "id": "5ALkcfbCtISnvFkh",
+  "published": "43e55230-2f71-488b-8f0b-5a2520f56ce7",
+  "draft": "3e669da0-44e2-4a06-a4f3-04e21b278b8a",
+  "updated": "2026-12-15T05:00:45.347Z",
+  "nodes": [
+   "Webhook",
+   "Route",
+   "Has reads?",
+   "Split reads",
+   "Notion query",
+   "Shape",
+   "When called (test)",
+   "From webhook?",
+   "Respond",
+   "Today?",
+   "Read briefing",
+   "Shape today",
+   "Notifications?",
+   "Read notifications",
+   "Shape notifications",
+   "Stamp contract"
+  ],
+  "edges": {
+   "Webhook": {
+    "main": [
+     [
+      {
+       "node": "Route",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Has reads?": {
+    "main": [
+     [
+      {
+       "node": "Split reads",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Shape",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Split reads": {
+    "main": [
+     [
+      {
+       "node": "Notion query",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Notion query": {
+    "main": [
+     [
+      {
+       "node": "Shape",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "When called (test)": {
+    "main": [
+     [
+      {
+       "node": "Route",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "From webhook?": {
+    "main": [
+     [
+      {
+       "node": "Respond",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Route": {
+    "main": [
+     [
+      {
+       "node": "Today?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Today?": {
+    "main": [
+     [
+      {
+       "node": "Read briefing",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Notifications?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read briefing": {
+    "main": [
+     [
+      {
+       "node": "Shape today",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Shape today": {
+    "main": [
+     [
+      {
+       "node": "From webhook?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Notifications?": {
+    "main": [
+     [
+      {
+       "node": "Read notifications",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Has reads?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read notifications": {
+    "main": [
+     [
+      {
+       "node": "Shape notifications",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Shape notifications": {
+    "main": [
+     [
+      {
+       "node": "From webhook?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Shape": {
+    "main": [
+     [
+      {
+       "node": "Stamp contract",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Stamp contract": {
+    "main": [
+     [
+      {
+       "node": "From webhook?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   }
+  }
+ },
+ "api-command": {
+  "id": "E0H4FpgQYx8MM7Av",
+  "published": "5628c284-752a-4ffd-af24-e414d5e7b8ca",
+  "draft": "5628c284-752a-4ffd-af24-e414d5e7b8ca",
+  "updated": "2026-11-28T13:13:02.442Z",
+  "nodes": [
+   "Webhook",
+   "Route",
+   "Route ok?",
+   "Read record",
+   "Plan",
+   "Stop?",
+   "Finish",
+   "Write?",
+   "Write",
+   "Read back",
+   "When called (test)",
+   "From webhook?",
+   "Respond",
+   "Scope?",
+   "Scope command",
+   "Reconcile?",
+   "Plan route?",
+   "Read areas",
+   "Promote?",
+   "Read item",
+   "Build reconcile input",
+   "Call reconciler?",
+   "Reconcile call",
+   "Reconcile item",
+   "After reconcile",
+   "Follow-ups?",
+   "Split follow-ups",
+   "Follow-up write",
+   "Read goal",
+   "Find plan rows",
+   "Plan check",
+   "Queue plan?",
+   "Plan call",
+   "Start planning",
+   "Import route?",
+   "Import check",
+   "Import go?",
+   "Read areas (import)",
+   "Find import",
+   "Import plan",
+   "Start?",
+   "Create import row",
+   "Import call",
+   "Call ok?",
+   "Start import"
+  ],
+  "edges": {
+   "Webhook": {
+    "main": [
+     [
+      {
+       "node": "Route",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Route": {
+    "main": [
+     [
+      {
+       "node": "Route ok?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Route ok?": {
+    "main": [
+     [
+      {
+       "node": "Scope?",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read record": {
+    "main": [
+     [
+      {
+       "node": "Plan",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Plan": {
+    "main": [
+     [
+      {
+       "node": "Stop?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Stop?": {
+    "main": [
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Write?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Finish": {
+    "main": [
+     [
+      {
+       "node": "From webhook?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Write?": {
+    "main": [
+     [
+      {
+       "node": "Write",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Read back",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Write": {
+    "main": [
+     [
+      {
+       "node": "Read back",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read back": {
+    "main": [
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "When called (test)": {
+    "main": [
+     [
+      {
+       "node": "Route",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "From webhook?": {
+    "main": [
+     [
+      {
+       "node": "Respond",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Scope?": {
+    "main": [
+     [
+      {
+       "node": "Scope command",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Reconcile?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Scope command": {
+    "main": [
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Reconcile?": {
+    "main": [
+     [
+      {
+       "node": "Read areas",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Plan route?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Plan route?": {
+    "main": [
+     [
+      {
+       "node": "Read goal",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Import route?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read areas": {
+    "main": [
+     [
+      {
+       "node": "Promote?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Promote?": {
+    "main": [
+     [
+      {
+       "node": "Read item",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Build reconcile input",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read item": {
+    "main": [
+     [
+      {
+       "node": "Build reconcile input",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Build reconcile input": {
+    "main": [
+     [
+      {
+       "node": "Call reconciler?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Call reconciler?": {
+    "main": [
+     [
+      {
+       "node": "Reconcile call",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Reconcile call": {
+    "main": [
+     [
+      {
+       "node": "Reconcile item",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Reconcile item": {
+    "main": [
+     [
+      {
+       "node": "After reconcile",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "After reconcile": {
+    "main": [
+     [
+      {
+       "node": "Follow-ups?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Follow-ups?": {
+    "main": [
+     [
+      {
+       "node": "Split follow-ups",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Split follow-ups": {
+    "main": [
+     [
+      {
+       "node": "Follow-up write",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Follow-up write": {
+    "main": [
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read goal": {
+    "main": [
+     [
+      {
+       "node": "Find plan rows",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Find plan rows": {
+    "main": [
+     [
+      {
+       "node": "Plan check",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Plan check": {
+    "main": [
+     [
+      {
+       "node": "Queue plan?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Queue plan?": {
+    "main": [
+     [
+      {
+       "node": "Plan call",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Plan call": {
+    "main": [
+     [
+      {
+       "node": "Start planning",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Start planning": {
+    "main": [
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Import route?": {
+    "main": [
+     [
+      {
+       "node": "Import check",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Read record",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Import check": {
+    "main": [
+     [
+      {
+       "node": "Import go?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Import go?": {
+    "main": [
+     [
+      {
+       "node": "Read areas (import)",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read areas (import)": {
+    "main": [
+     [
+      {
+       "node": "Find import",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Find import": {
+    "main": [
+     [
+      {
+       "node": "Import plan",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Import plan": {
+    "main": [
+     [
+      {
+       "node": "Start?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Start?": {
+    "main": [
+     [
+      {
+       "node": "Create import row",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Create import row": {
+    "main": [
+     [
+      {
+       "node": "Import call",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Import call": {
+    "main": [
+     [
+      {
+       "node": "Call ok?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Call ok?": {
+    "main": [
+     [
+      {
+       "node": "Start import",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Start import": {
+    "main": [
+     [
+      {
+       "node": "Finish",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deliver.json",
+  "type": "object",
+  "required": [
+    "outboxId",
+    "text",
+    "route"
+  ],
+  "properties": {
+    "outboxId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[A-Fa-f0-9]{8}-(?:[A-Fa-f0-9]{4}-){3}[A-Fa-f0-9]{12}$"
+    },
+    "text": {
+      "type": "string",
+      "pattern": "^(Your briefing is ready|[0-9]{1,2} decisions? waiting|Your evening review is ready|Your weekly review is ready|Life OS test message)$"
+    },
+    "route": {
+      "enum": [
+        "today",
+        "decisions",
+        "notifications",
+        "inbox",
+        "reviews"
+      ]
+    }
+  }
+}

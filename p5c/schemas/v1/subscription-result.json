@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "subscription-result.json",
+  "type": "object",
+  "required": [
+    "status",
+    "id",
+    "requestId"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "created",
+        "refreshed",
+        "revoked"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[A-Fa-f0-9]{8}-(?:[A-Fa-f0-9]{4}-){3}[A-Fa-f0-9]{12}$"
+    },
+    "requestId": {
+      "type": "string"
+    }
+  }
+}

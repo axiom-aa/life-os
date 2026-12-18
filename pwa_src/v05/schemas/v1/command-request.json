@@ -1,0 +1,33 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "command-request.json",
+ "type": "object",
+ "required": [
+  "command",
+  "args",
+  "expected",
+  "reason"
+ ],
+ "properties": {
+  "command": {
+   "type": "string",
+   "pattern": "^[a-z]+\\.[A-Za-z]+$"
+  },
+  "args": {
+   "type": "object"
+  },
+  "expected": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "reason": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "maxLength": 500
+  }
+ }
+}

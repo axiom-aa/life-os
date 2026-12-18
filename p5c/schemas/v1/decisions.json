@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "decisions.json",
+  "type": "object",
+  "required": [
+    "decisions"
+  ],
+  "properties": {
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ref",
+          "type",
+          "severity",
+          "authorityLevel",
+          "status",
+          "detected",
+          "affected",
+          "recommendation",
+          "rationale",
+          "optionsAndCosts",
+          "competingItems",
+          "allowedAnswers",
+          "plan",
+          "answer",
+          "appliedState",
+          "expected"
+        ],
+        "properties": {
+          "ref": {
+            "$ref": "common.json#/$defs/ref"
+          },
+          "authorityLevel": {
+            "enum": [
+              2,
+              3
+            ]
+          },
+          "detected": {
+            "$ref": "common.json#/$defs/dateOrNull"
+          },
+          "affected": {
+            "type": "object",
+            "required": [
+              "goals",
+              "projects",
+              "areas"
+            ],
+            "properties": {
+              "goals": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.json#/$defs/ref"
+                }
+              },
+              "projects": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.json#/$defs/ref"
+                }
+              },
+              "areas": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.json#/$defs/ref"
+                }
+              }
+            }
+          },
+          "competingItems": {
+            "type": "array",
+            "items": {
+              "$ref": "common.json#/$defs/ref"
+            }
+          },
+          "allowedAnswers": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "Accepted",
+                "Modified",
+                "Rejected all",
+                "Chose alternative"
+              ]
+            }
+          },
+          "plan": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "planId": {
+                "type": "string"
+              },
+              "milestones": {
+                "type": "array"
+              },
+              "verdict": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "answer": {
+            "type": "object",
+            "required": [
+              "decision",
+              "reasoning"
+            ]
+          },
+          "appliedState": {
+            "enum": [
+              "awaiting_answer",
+              "recorded",
+              "applied",
+              "apply_failed"
+            ]
+          },
+          "expected": {
+            "type": "object",
+            "required": [
+              "status"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

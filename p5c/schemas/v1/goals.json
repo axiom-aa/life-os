@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "goals.json",
+  "type": "object",
+  "required": [
+    "goals"
+  ],
+  "properties": {
+    "goals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ref",
+          "status",
+          "area",
+          "outcomeType",
+          "priority",
+          "targetDate",
+          "card"
+        ],
+        "properties": {
+          "ref": {
+            "$ref": "common.json#/$defs/ref"
+          },
+          "status": {
+            "type": "string"
+          },
+          "area": {
+            "$ref": "common.json#/$defs/refOrNull"
+          },
+          "targetDate": {
+            "$ref": "common.json#/$defs/dateOrNull"
+          },
+          "card": {
+            "type": "object",
+            "required": [
+              "outcome",
+              "scope",
+              "secondary",
+              "health",
+              "lastChange",
+              "planning"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "object",
+                "required": [
+                  "state",
+                  "label"
+                ],
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "observed",
+                      "not_measured",
+                      "no_metric"
+                    ]
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                }
+              },
+              "scope": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "common.json#/$defs/scope"
+                  }
+                ]
+              },
+              "secondary": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "milestonePercent": {
+                    "$ref": "common.json#/$defs/percentOrNull"
+                  },
+                  "weightsValid": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "lastChange": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "common.json#/$defs/event"
+                  }
+                ]
+              },
+              "planning": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "admissionReady": {
+                    "type": "boolean"
+                  },
+                  "missing": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "milestoneCount": {
+                    "type": "integer"
+                  },
+                  "canPlan": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

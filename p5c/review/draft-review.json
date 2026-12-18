@@ -1,0 +1,467 @@
+{
+  "reviewOnly": true,
+  "requiredBindings": {
+    "Mark read": "postgres",
+    "Send push": "httpHeaderAuth",
+    "Read reservation": "postgres",
+    "Return to hold": "postgres"
+  },
+  "base": {
+    "05_daily_briefing": "1b8ec48d-5edf-40da-88b2-84ecd0e795e8",
+    "sub_send_message": "85378314-1e3c-4d95-81f7-a4c7b38d0514",
+    "05b_release_outbox": "39bf6727-c58c-49d6-9e45-4ed1987f1859",
+    "api-read": "3e669da0-44e2-4a06-a4f3-04e21b278b8a",
+    "api-command": "5628c284-752a-4ffd-af24-e414d5e7b8ca"
+  },
+  "changes": {
+    "05_daily_briefing": [
+      {
+        "node": "Build candidates",
+        "replaceExactlyOnce": [
+          [
+            "  '7. Be direct. Do not motivate. No exclamation marks. Never invent a date, number, person or fact that is not in the input. Do not mention task keys in sentences.',",
+            "  '7. Be direct. Do not motivate. No exclamation marks. Never invent a date, number, person or fact that is not in the input. Do not mention task keys in sentences. State facts at their exact size: say how many tasks it unblocks (not \"the rest\"), and say overdue or scheduled as the \"marked for today\" column does.',"
+          ],
+          [
+            "    c.markedToday ? 'yes' : (c.nextAction ? 'next action' : 'no'),",
+            "    c.markedToday ? (t.scheduledFor !== null && t.scheduledFor <= today ? (t.scheduledFor === today ? 'yes, scheduled today' : `yes, scheduled ${t.scheduledFor} and not done`) : (t.dueDate === today ? 'yes, due today' : `yes, overdue since ${t.dueDate}`)) : (c.nextAction ? 'next action' : 'no'),"
+          ]
+        ]
+      },
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Briefing message",
+        "path": "/jsCode",
+        "value": "// Node: Briefing message \u2014 Code (in 05_daily_briefing, after \"Store briefing\"). The email version of today's\n// briefing for sub_send_message: plain text, no Private records (contract \u00a713: a count instead), no ids.\nconst A = $('Assemble briefing').first().json;\nconst b = A.briefing;\nconst isPriv = x => !x || x.private !== false;\nlet privateOmitted = 0;\nconst lines = [];\nconst mins = m => (m === null || m === undefined ? 'no estimate' : m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);\nlines.push(b.title, '', b.capacity.label + '.', b.load.label + '.', '');\nlines.push('TODAY');\nif (!b.top.length) lines.push('Nothing fits today.');\nb.top.forEach(t => {\n  if (isPriv(t.task.ref) || (t.goal && isPriv(t.goal.ref))) { privateOmitted += 1; return; }\n  lines.push(`${t.rank}. ${t.task.ref.title} (${mins(t.task.estMinutes)}${t.task.energy ? `, ${t.task.energy}` : ''})`);\n});\nconst def = b.deferred.filter(d => { const p = isPriv(d.task.ref) || (d.goal && isPriv(d.goal.ref)); if (p) privateOmitted += 1; return !p; });\nif (def.length) { lines.push('', 'NOT TODAY'); def.forEach(d => lines.push(`- ${d.task.ref.title}: ${d.reasonLabel}.`)); }\nconst goals = (b.goals || []).filter(g => { const p = isPriv(g.ref); if (p) privateOmitted += 1; return !p; });\nif (goals.length) { lines.push('', 'GOALS'); goals.forEach(g => lines.push(`- ${g.ref.title}: ${g.label}`)); }\nconst commits = (b.commitmentsDue || []).filter(c => { const p = isPriv(c.ref); if (p) privateOmitted += 1; return !p; });\nif (commits.length) { lines.push('', 'COMMITMENTS DUE'); commits.forEach(c => lines.push(`- ${c.ref.title}: ${c.label}`)); }\nif (b.decisionsWaiting && b.decisionsWaiting.count) lines.push('', b.decisionsWaiting.label + '.');\nif (b.reward && b.reward.private === false) lines.push('', b.reward.label);\nelse if (b.reward) privateOmitted += 1;\n// Free-form model prose may refer to another private item. Keep it inside the app.\nif (b.top.length || def.length) lines.push('', 'Why each was chosen or left for later: open Today in the Life OS app.');\nif (privateOmitted) lines.push('', `And ${privateOmitted} private item${privateOmitted === 1 ? '' : 's'}: open the Life OS app to see ${privateOmitted === 1 ? 'it' : 'them'}.`);\nlines.push('', '(Sent by your Life OS. Planned at 06:30 from Notion; reply is not read.)');\nreturn [{ json: {\n  user_id: A.user_id, kind: 'briefing', slot: 'morning', unsolicited: true, priority: 'normal',\n  thread_key: `briefing-${A.briefing_date}`, dedupe_key: `briefing-${A.briefing_date}`,\n  push_text: 'Your briefing is ready', email_subject: `Your plan for ${b.title}`.slice(0, 120),\n  email_text: lines.join('\\n').slice(0, 20000), private_omitted: privateOmitted,\n  ref: { briefingDate: A.briefing_date }, is_test: false,\n} }];\n"
+      }
+    ],
+    "api-command": [
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Route",
+        "path": "/jsCode",
+        "value": "// api-command \u00b7 Route (PWA P2a, P2b, 0.3.0, P2c, P2d). Validates a command from the gateway and names the record to read.\n// Input: the Webhook item ({ body: {...} }) or the test trigger item. Output: one item.\n// ok:false \u2192 Finish answers with the error. ok:true \u2192 Read record GETs readUrl.\n// Commands this workflow carries out. /session (api-read Route FEATURES.commands) lists the ones the app may offer.\nconst NOTION_COMMANDS = ['task.complete', 'task.reopen', 'decision.answer', 'decision.revise', 'inbox.discard', 'inbox.defer', 'inbox.clarify', 'inbox.restore'];\n// Milestone and outcome commands go to sub_scope_command (Progress Spec \u00a76.3), which also records the history event.\nconst SCOPE_COMMANDS = ['milestone.setCompletion', 'milestone.useTaskDerived', 'milestone.complete', 'milestone.reopen', 'outcome.observe'];\n// Capture and promote go through sub_reconcile_item (duplicates matched, new goals Incubating); goal.plan queues\n// sub_decompose_goal through api_goal_plan. Neither subworkflow is changed by this one.\nconst RECONCILE_COMMANDS = ['capture.item', 'inbox.promote'];\nconst PLAN_COMMANDS = ['goal.plan'];\n// Import from another AI chat (P2d): preview reads and checks the pasted answer and writes nothing; start records the\n// import and queues import_chat, which reconciles each item and plans each goal.\nconst IMPORT_COMMANDS = ['import.preview', 'import.start'];\n// Phase 6A (contract 1.6): review.answer writes lifeos.review_items (Postgres); task.logMinutes writes a task's Actual Minutes.\nconst REVIEW_ANSWERS = ['out_of_time', 'more_important', 'bigger', 'avoiding'];\nconst COMMANDS = NOTION_COMMANDS.concat('notifications.markRead', 'review.answer', 'task.logMinutes', SCOPE_COMMANDS, RECONCILE_COMMANDS, PLAN_COMMANDS, IMPORT_COMMANDS);\nconst USER_ID = 'owner';\nconst UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;\nconst UUID = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;\nconst dash = id => { const h = String(id).replace(/-/g, '').toLowerCase(); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`; };\n\nconst raw = $input.first().json || {};\nconst req = (raw.body && typeof raw.body === 'object' && raw.body.command !== undefined) ? raw.body : raw;\nlet viaWebhook = false;\ntry { viaWebhook = $('Webhook').isExecuted === true; } catch (e) { viaWebhook = false; }\nconst base = {\n  viaWebhook, requestId: typeof req.requestId === 'string' ? req.requestId.slice(0, 64) : 'no-request-id',\n  idempotencyKey: typeof req.idempotencyKey === 'string' ? req.idempotencyKey.slice(0, 64) : null\n};\nconst fail = (status, code, message, field) => [{ json: { ...base, ok: false, status, error: { code, message, field: field || null, current: null, retryable: false } } }];\n\nconst command = typeof req.command === 'string' ? req.command : '';\nconst args = req.args && typeof req.args === 'object' && !Array.isArray(req.args) ? req.args : null;\nconst expected = req.expected && typeof req.expected === 'object' && !Array.isArray(req.expected) ? req.expected : null;\nconst reason = typeof req.reason === 'string' && req.reason.trim() ? req.reason.trim().slice(0, 500) : null;\nif (!COMMANDS.includes(command)) return fail(422, 'command_unavailable', 'This action is not available yet');\nif (!args) return fail(400, 'invalid_args', 'args must be an object', 'args');\n\nif (command === 'notifications.markRead') {\n  if (!UUID4.test(base.idempotencyKey || '')) return fail(400, 'invalid_args', 'A UUIDv4 is required', 'Idempotency-Key');\n  if (typeof args.notificationId !== 'string' || !UUID.test(args.notificationId) || Object.keys(args).length !== 1)\n    return fail(400, 'invalid_args', 'One notification ID is required', 'notificationId');\n  return [{ json: { ...base, ok: true, route: 'markRead', command, user_id: USER_ID, notificationId: dash(args.notificationId) } }];\n}\nif (command === 'review.answer') {\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(args.date || ''))) return fail(400, 'invalid_args', 'date must be YYYY-MM-DD', 'date');\n  if (!UUID.test(String(args.taskId || ''))) return fail(400, 'invalid_args', 'taskId must be an id', 'taskId');\n  if (!REVIEW_ANSWERS.includes(args.answer)) return fail(400, 'invalid_args', 'Choose one of the four answers (use Done to complete the task)', 'answer');\n  return [{ json: { ...base, ok: true, route: 'review', command, user_id: USER_ID, date: args.date, taskId: dash(args.taskId), answer: args.answer,\n    // Only the test trigger may answer test rows. Never the webhook.\n    is_test: !viaWebhook && req.is_test === true } }];\n}\nif (SCOPE_COMMANDS.includes(command)) {\n  // sub_scope_command validates args, expected and reason itself. The tap's Idempotency-Key is its request_id,\n  // so a retried tap is recognised there as well (it replays from planning_events and writes nothing).\n  if (!base.idempotencyKey || !UUID4.test(base.idempotencyKey)) return fail(400, 'invalid_args', 'Idempotency-Key must be a UUIDv4', 'Idempotency-Key');\n  return [{ json: { ...base, ok: true, route: 'scope', command, user_id: USER_ID, args, expected, reason,\n    request_id: base.idempotencyKey, source: 'pwa',\n    // Only the test trigger may mark a run as a test (its events are then kept out of the real history). Never the webhook.\n    ...(!viaWebhook && req.is_test === true ? { is_test: true } : {}) } }];\n}\n\nconst today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());\nconst LADDERS = ['GOAL', 'PROJECT', 'TASK', 'IDEA'];\nconst optArea = () => {\n  if (args.area === undefined || args.area === null || args.area === '') return { ok: true, area: null };\n  return UUID.test(String(args.area)) ? { ok: true, area: dash(args.area) } : { ok: false };\n};\nif (command === 'capture.item') {\n  if (!LADDERS.includes(args.ladder)) return fail(400, 'invalid_args', 'Choose goal, project, task or idea', 'ladder');\n  const title = typeof args.title === 'string' ? args.title.trim().replace(/\\s+/g, ' ') : '';\n  if (!title) return fail(400, 'invalid_args', 'A title is required', 'title');\n  if (title.length > 180) return fail(400, 'invalid_args', 'The title must be 180 characters or fewer', 'title');\n  const why = typeof args.why === 'string' && args.why.trim() ? args.why.trim() : null;\n  if (why && why.length > 500) return fail(400, 'invalid_args', 'Why it matters must be 500 characters or fewer', 'why');\n  const ar = optArea(); if (!ar.ok) return fail(400, 'invalid_args', 'area must be an id', 'area');\n  // Without an Area the new record's sensitivity is unknown, so the app would hide it (fail closed): ask for one.\n  if (!ar.area) return fail(422, 'validation_failed', 'Choose an Area', 'area');\n  return [{ json: { ...base, ok: true, route: 'reconcile', kind: 'capture', command, args: { ladder: args.ladder, title, why, area: ar.area }, expected, reason, today } }];\n}\nif (command === 'inbox.promote') {\n  if (!UUID.test(String(args.itemId || ''))) return fail(400, 'invalid_args', 'itemId must be an id', 'itemId');\n  if (args.ladder === 'IDEA') return fail(422, 'validation_failed', 'It is already an idea in your Inbox. Promote it to a task, project or goal.', 'ladder');\n  if (!['GOAL', 'PROJECT', 'TASK'].includes(args.ladder)) return fail(400, 'invalid_args', 'Choose goal, project or task', 'ladder');\n  const ar = optArea(); if (!ar.ok) return fail(400, 'invalid_args', 'area must be an id', 'area');\n  const id = dash(args.itemId);\n  return [{ json: { ...base, ok: true, route: 'reconcile', kind: 'promote', command, id, args: { ladder: args.ladder, area: ar.area }, expected, reason, today,\n    readUrl: `https://api.notion.com/v1/pages/${id}` } }];\n}\nif (command === 'goal.plan') {\n  if (!UUID.test(String(args.goalId || ''))) return fail(400, 'invalid_args', 'goalId must be an id', 'goalId');\n  const id = dash(args.goalId);\n  return [{ json: { ...base, ok: true, route: 'plan', command, id, args: { goalId: id }, expected, reason, today, readUrl: `https://api.notion.com/v1/pages/${id}`,\n    // Plan Approval rows for this goal that are still open (the decomposer's own pre-check, asked first so the app can say so)\n    planRowsQuery: { filter: { and: [{ property: 'Type', select: { equals: 'Plan Approval' } }, { property: 'Affected Goals', relation: { contains: id } },\n      { or: [{ property: 'Status', select: { equals: 'Awaiting You' } }, { property: 'Status', select: { equals: 'Decided' } }] }] }, page_size: 5 } } }];\n}\n\nif (IMPORT_COMMANDS.includes(command)) {\n  if (typeof args.text !== 'string' || !args.text.trim()) return fail(422, 'validation_failed', \"Paste the chat's answer first\", 'text');\n  if (args.text.length > 50000) return fail(422, 'validation_failed', 'That answer is too long to import at once (over 50,000 characters). Ask the chat to split it.', 'text');\n  const APPS = ['ChatGPT', 'Claude', 'Gemini', 'Other'];\n  const app = args.app === undefined || args.app === null ? 'Other' : args.app;\n  if (!APPS.includes(app)) return fail(400, 'invalid_args', 'app must be ChatGPT, Claude, Gemini or Other', 'app');\n  const label = typeof args.label === 'string' ? args.label.replace(/\\s+/g, ' ').trim().slice(0, 120) : '';\n  const out = { text: args.text, app, label: label || null };\n  if (command === 'import.start') {\n    if (!Array.isArray(args.include) || args.include.length > 200 || args.include.some(k => typeof k !== 'string' || k.length > 40)) return fail(400, 'invalid_args', 'include must be a list of item keys', 'include');\n    if (args.areas !== undefined && (typeof args.areas !== 'object' || args.areas === null || Array.isArray(args.areas))) return fail(400, 'invalid_args', 'areas must be an object', 'areas');\n    out.include = args.include; out.areas = args.areas || {};\n  }\n  return [{ json: { ...base, ok: true, route: 'import', kind: command === 'import.preview' ? 'preview' : 'start', command, args: out, expected, reason, today,\n    ...(!viaWebhook && req.is_test === true ? { is_test: true } : {}) } }];\n}\n\nlet id, ds, a = {};\nif (command === 'task.complete' || command === 'task.reopen') {\n  if (!UUID.test(String(args.taskId || ''))) return fail(400, 'invalid_args', 'taskId must be an id', 'taskId');\n  id = dash(args.taskId); ds = 'tasks';\n  if (command === 'task.complete' && args.actualMinutes !== undefined && args.actualMinutes !== null) {\n    const m = Number(args.actualMinutes);\n    if (!Number.isInteger(m) || m < 0 || m > 1440) return fail(400, 'invalid_args', 'Actual minutes must be a whole number from 0 to 1440', 'actualMinutes');\n    a.actualMinutes = m;\n  }\n} else if (command === 'task.logMinutes') {\n  if (!UUID.test(String(args.taskId || ''))) return fail(400, 'invalid_args', 'taskId must be an id', 'taskId');\n  id = dash(args.taskId); ds = 'tasks';\n  const m = Number(args.actualMinutes);\n  if (args.actualMinutes === null || args.actualMinutes === undefined || !Number.isInteger(m) || m < 0 || m > 1440) return fail(400, 'invalid_args', 'Actual minutes must be a whole number from 0 to 1440', 'actualMinutes');\n  a.actualMinutes = m;\n} else if (command.startsWith('inbox.')) {\n  if (!UUID.test(String(args.itemId || ''))) return fail(400, 'invalid_args', 'itemId must be an id', 'itemId');\n  id = dash(args.itemId); ds = 'inbox';\n  if (command === 'inbox.clarify') {\n    const n = typeof args.note === 'string' ? args.note.trim() : '';\n    if (!n) return fail(422, 'reason_required', 'Write what this item is about', 'note');\n    if (n.length > 500) return fail(400, 'invalid_args', 'The note must be 500 characters or fewer', 'note');\n    a.note = n;\n  }\n} else if (command === 'decision.answer' || command === 'decision.revise') {\n  if (!UUID.test(String(args.rowId || ''))) return fail(400, 'invalid_args', 'rowId must be an id', 'rowId');\n  id = dash(args.rowId); ds = 'dq';\n  if (typeof args.decision !== 'string' || !args.decision) return fail(400, 'invalid_args', 'Choose an answer', 'decision');\n  a.decision = args.decision;\n  const r = typeof args.reasoning === 'string' ? args.reasoning.trim() : '';\n  if (r.length > 2000) return fail(400, 'invalid_args', 'Reasoning must be 2000 characters or fewer', 'reasoning');\n  a.reasoning = r || null;\n  if (!expected || typeof expected.status !== 'string') return fail(400, 'invalid_args', 'expected.status is required for a decision', 'expected');\n}\nreturn [{ json: { ...base, ok: true, route: 'notion', command, id, ds, args: a, expected, reason, today, readUrl: `https://api.notion.com/v1/pages/${id}` } }];\n"
+      },
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Finish",
+        "path": "/jsCode",
+        "value": "// api-command \u00b7 Finish (PWA P2a, P2b, 0.3.0, P2c, P2d). Builds the command result (contract \u00a712) or error (\u00a714): { viaWebhook, status, body }.\n// Reached from Route (invalid), Plan (stop) or Read back (after a write or a skip). `applied`/`recorded` only when the\n// read-back shows every field asked for; otherwise `unverified`, so the app never shows success it can't prove.\nconst R = $('Route').first().json;\nconst ran = n => { try { return $(n).isExecuted === true; } catch (e) { return false; } };\nconst respond = (status, body) => [{ json: { viaWebhook: R.viaWebhook, status, body } }];\nconst withId = b => (b.error ? { error: { ...b.error, requestId: R.requestId } } : { ...b, requestId: R.requestId });\nif (R.ok && R.route === 'markRead') {\n  const r = $input.first().json || {};\n  if (r.error) return respond(503, withId({ error: { code: 'upstream_unavailable', message: 'Could not update notification', retryable: true } }));\n  if (!r.id) return respond(404, withId({ error: { code: 'not_found', message: 'Notification unavailable', retryable: false } }));\n  if (r.id !== R.notificationId || !r.read_at) return respond(503, withId({ error: { code: 'upstream_unavailable', message: 'Read state unconfirmed', retryable: true } }));\n  return respond(200, withId({ status: 'applied', verified: true, verifiedWhat: 'Notification marked read',\n    command: R.command, events: [], warnings: [], replayed: false, entity: null, next: null }));\n}\n// ---- review.answer (Phase 6A): \"Review answer\" updated lifeos.review_items, or found nothing it may change\nif (R.ok && R.route === 'review') {\n  const r = (ran('Review answer') ? $('Review answer').first().json : null) || { error: 'not run' };\n  if (r.error) return respond(503, withId({ error: { code: 'upstream_unavailable', message: 'The answer could not be saved just now', field: null, current: null, retryable: true } }));\n  const u = typeof r.updated === 'string' ? JSON.parse(r.updated) : r.updated;\n  if (!r.found) return respond(404, withId({ error: { code: 'not_found', message: 'This task is not in that day\u2019s review', field: 'taskId', current: null, retryable: false } }));\n  if (r.closed) return respond(409, withId({ error: { code: 'stale', message: 'That day\u2019s review has closed', field: 'date', current: null, retryable: false } }));\n  if (!u || u.answer !== R.answer) return respond(503, withId({ error: { code: 'upstream_unavailable', message: 'Answer unconfirmed', field: null, current: null, retryable: true } }));\n  const LABEL = { out_of_time: 'Ran out of time', more_important: 'Something more important came up', bigger: 'Turned out bigger', avoiding: 'Avoiding it' };\n  return respond(200, withId({ status: 'recorded', verified: true, verifiedWhat: `Answer saved: ${LABEL[u.answer]}`,\n    command: R.command, events: [], warnings: [], replayed: r.same === true, entity: null,\n    next: 'Counted when the day closes at 06:30. You can change it until then.' }));\n}\nif (!R.ok) return respond(R.status, withId({ error: R.error }));\n\n// ---- capture.item / inbox.promote: the reconciler's answer, then any follow-up writes (contract \u00a712)\nconst selOf = p => (p && p.type === 'select' ? (p.select ? p.select.name : null) : undefined);\nif (R.route === 'reconcile') {\n  const B = ran('Build reconcile input') ? $('Build reconcile input').first().json : null;\n  if (!B) return respond(503, withId({ error: { code: 'upstream_unavailable', message: 'Notion could not be read just now', field: null, current: null, retryable: true } }));\n  if (B.action === 'stop') return respond(B.status, withId(B.body));\n  const A = ran('After reconcile') ? $('After reconcile').first().json : null;\n  if (!A) return respond(503, withId({ error: { code: 'upstream_unavailable', message: 'The reconciler could not be reached. Nothing was confirmed; try again.', field: null, current: null, retryable: true } }));\n  const extra = [];\n  if (A.followups && A.followups.length) {\n    const got = ran('Follow-up write') ? $('Follow-up write').all().map(i => i.json || {}) : [];\n    A.followups.forEach((f, i) => {\n      const r = got[i] || {};\n      const ok = f.expect.trashed ? (r.object === 'page' && (r.in_trash === true || r.archived === true))\n        : (r.object === 'page' && selOf((r.properties || {})[f.expect.prop]) === f.expect.value);\n      if (!ok && A.onFail && A.onFail[f.key]) extra.push(A.onFail[f.key]);\n    });\n  }\n  if (A.error) return respond(A.http, withId({ error: { ...A.error, message: [A.error.message, ...extra].join(' ') } }));\n  return respond(A.http, withId({ ...A.result, warnings: [...(A.result.warnings || []), ...extra] }));\n}\n\n// ---- import.preview / import.start (P2d): the preview, or the import queued with its record as entity\nif (R.route === 'import') {\n  const ok503 = m => respond(503, withId({ error: { code: 'upstream_unavailable', message: m, field: null, current: null, retryable: true } }));\n  const K = ran('Import check') ? $('Import check').first().json : null;\n  if (!K) return ok503('The answer could not be read just now');\n  if (K.action === 'stop') return respond(K.status, withId(K.body));\n  const P = ran('Import plan') ? $('Import plan').first().json : null;\n  if (!P) return ok503('Notion could not be read just now');\n  if (P.action === 'stop') return respond(P.status, withId(P.body));\n  const I = ran('Import call') ? $('Import call').first().json : null;\n  if (!I || !I.ok) return ok503(`The import could not be recorded${I && I.why ? ` (${String(I.why).slice(0, 120)})` : ''}. Nothing was imported; try again.`);\n  const st = ran('Start import') ? ($('Start import').first().json || {}) : { error: 'not started' };\n  if (st.error) {\n    const why = String((st.error && (st.error.message || st.error.description)) || st.error || '').slice(0, 160);\n    return respond(503, withId({ error: { code: 'upstream_unavailable', message: `The import is recorded but could not be started${why ? ` (${why})` : ''}. Open its page in Notion, or try again later.`,\n      field: null, current: null, retryable: false } }));\n  }\n  const n = P.job.count, plans = P.job.goals.filter(g => g.plan).length;\n  return respond(202, withId({ status: 'queued', verified: false, verifiedWhat: null,\n    next: `Importing ${n} item${n === 1 ? '' : 's'}: duplicates are matched first (about 10 seconds each)` +\n      (plans ? `, then ${plans === 1 ? 'the plan is' : `${plans} plans are`} drafted for your approval in Decisions (a few minutes each)` : '') +\n      '. The results go on the import page.',\n    entity: I.entity, events: [], warnings: [], replayed: false }));\n}\n\n// ---- goal.plan: queued (the plan arrives in Decisions), or answered at once by Plan check\nif (R.route === 'plan') {\n  const C = ran('Plan check') ? $('Plan check').first().json : null;\n  if (!C) return respond(503, withId({ error: { code: 'upstream_unavailable', message: 'Notion could not be read just now', field: null, current: null, retryable: true } }));\n  if (C.action === 'stop') return respond(C.http, withId(C.result ? C.result : { error: C.error }));\n  const st = ran('Start planning') ? ($('Start planning').first().json || {}) : { error: 'not started' };\n  if (st.error) {\n    try { const sd = $getWorkflowStaticData('global'); if (sd.planning) delete sd.planning[C.key]; } catch (e) { /* test runs */ }\n    const why = String((st.error && (st.error.message || st.error.description)) || st.error || '').slice(0, 200);\n    return respond(503, withId({ error: { code: 'upstream_unavailable', message: `The planner could not be started${why ? ` (${why})` : ''}. Nothing was queued; try again.`, field: null, current: null, retryable: true } }));\n  }\n  return respond(202, withId({ status: 'queued', verified: false, verifiedWhat: null,\n    next: 'The planner is drafting milestones and tasks (one AI call, usually 2 to 5 minutes). The plan appears in Decisions for your approval; nothing is created until you accept it.',\n    entity: C.entity, events: [], warnings: [], replayed: false }));\n}\n\n// ---- Milestone and outcome commands: sub_scope_command's result \u2192 contract \u00a712 result or \u00a714 error\nif (R.route === 'scope') {\n  const s = ran('Scope command') ? ($('Scope command').first().json || {}) : {};\n  const errorOut = (http, code, message, extra = {}) => respond(http, withId({ error: { code, message, field: null, current: null, retryable: http === 503, ...extra } }));\n  const first = w => { const t = String(w || '').trim(); return t ? t[0].toUpperCase() + t.slice(1) : ''; };\n  const ws = Array.isArray(s.warnings) ? s.warnings : [];\n  if (!s || typeof s.status !== 'string' || s.error) return errorOut(503, 'upstream_unavailable', 'The progress step could not be reached. Nothing was confirmed; try again.');\n  if (s.status === 'conflict') return errorOut(409, 'stale', 'This changed since you opened it', { current: s.current || null });\n  if (s.status === 'rejected') {\n    const http = { not_found: 404, invalid_args: 400, reason_required: 422, validation_failed: 422, command_unavailable: 422 }[s.code] || 422;\n    // The progress step explains refusals in developer terms (\"args.observedOn must be\u2026\"); the app shows this text.\n    const PLAIN = [[/observedOn/, \"The date can't be later than today\"], [/args\\.(percent|completionPercent)/, 'Completion must be from 0 to 99 %'],\n      [/evidence/, 'Say how you know: evidence is required'], [/args\\.value/, 'The value must be 0 or more'],\n      [/estHours|args\\.hours|bankedHours/, 'Hours must be above 0'], [/uuid|Id must/, 'That record could not be found']];\n    const plain = w => { for (const [re, t] of PLAIN) if (re.test(String(w || ''))) return t; return null; };\n    const message = s.code === 'reason_required' ? 'Say why: a reason is needed for this change'\n      : s.code === 'not_found' ? 'That record no longer exists'\n      : s.code === 'invalid_args' ? (plain(ws[0]) || 'Check the values and try again')\n      : first(ws[0]) || 'This change was refused';\n    return errorOut(http, s.code || 'validation_failed', message);\n  }\n  if (s.status === 'failed') return errorOut(503, 'upstream_unavailable', s.code === 'schema_mismatch' ? \"Notion's layout has changed; the change was not made\" : 'Notion could not be reached. Nothing was confirmed; try again.');\n  if (!['applied', 'recorded', 'unverified'].includes(s.status)) return errorOut(503, 'upstream_unavailable', 'The progress step gave an unexpected answer');\n  // Warnings are codes from the progress step; the app shows them, so say them in words.\n  const WORDS = { no_change: 'This was already the case; nothing was changed', history_not_recorded: \"Saved, but not yet added to the progress history; tonight's check will record it\",\n    not_banked_no_estimate: 'Done, but no hours were banked because the milestone has no estimate', replay_check_unavailable: null };\n  const warnings = [];\n  for (const w of ws) {\n    if (/^replayed/.test(w)) { warnings.push('This was already done; nothing was changed'); continue; }\n    if (w in WORDS) { if (WORDS[w]) warnings.push(WORDS[w]); continue; }\n    if (/^read_back_failed|^notion_write_failed/.test(w)) { warnings.push('The change could not be read back'); continue; }\n  }\n  const e = s.entity && s.entity.id ? { id: s.entity.id, title: s.entity.title || null, url: s.entity.url || null, private: true } : null;   // sensitivity not read here: fail closed\n  return respond(200, withId({ status: s.status, verified: s.status !== 'unverified' && s.verified === true, verifiedWhat: s.status === 'unverified' ? null : (s.verifiedWhat || null),\n    next: s.status === 'unverified' ? 'Refresh to see what Notion holds now.' : (s.next || null), entity: e,\n    events: Array.isArray(s.events) ? s.events.map(String) : [], warnings: [...new Set(warnings)], replayed: false }));\n}\nconst plan = ran('Plan') ? $('Plan').first().json : null;\nif (!plan) return respond(503, withId({ error: { code: 'upstream_unavailable', message: 'Notion could not be read just now', field: null, current: null, retryable: true } }));\nif (plan.action === 'stop') return respond(plan.status, withId(plan.body));\n\nfunction readProp(p) {\n  if (!p || typeof p !== 'object') return undefined;\n  switch (p.type) {\n    case 'number': return p.number;\n    case 'select': return p.select ? p.select.name : null;\n    case 'rich_text': return (p.rich_text || []).map(t => t.plain_text || '').join('');\n    default: return null;\n  }\n}\nconst fmtMin = m => { const h = Math.floor(m / 60), r = m % 60; return h && r ? `${h} h ${r} min` : h ? `${h} h` : `${r} min`; };\nconst result = (status, verified, verifiedWhat, next, warnings = []) =>\n  ({ status, verified, verifiedWhat, next, entity: plan.entity, events: [], warnings, replayed: false });\n\n// The write itself\nlet written = plan.action === 'skip';\nconst warnings = plan.note === 'already' ? ['This was already done; nothing was changed'] : [];\nif (plan.action === 'write') {\n  const w = ran('Write') ? ($('Write').first().json || {}) : {};\n  if (w.error || w.object === 'error' || w.object !== 'page') {\n    // Notion refused or did not answer: nothing (or not all) was written. Safe to retry with the same key.\n    return respond(503, withId({ error: { code: 'upstream_unavailable', message: \"Notion didn't accept the change. Nothing was confirmed; try again.\", field: null, current: null, retryable: true } }));\n  }\n  written = true;\n}\n// Read back\nconst rb = ran('Read back') ? ($('Read back').first().json || {}) : {};\nconst P = rb.object === 'page' ? (rb.properties || {}) : null;\nconst v = n => { const x = P ? readProp(P[n]) : undefined; return x === undefined ? null : x; };\nconst want = plan.want || {};\n\nif (R.command === 'task.logMinutes') {\n  const am = v('Actual Minutes');\n  const got = typeof am === 'number' ? Math.round(am) : null;\n  if (!P || got !== want.actualMinutes) return respond(200, withId(result('unverified', false, null, 'Refresh to see what Notion holds now.', [P ? `Notion reads ${got === null ? 'no minutes' : fmtMin(got)}` : 'The change could not be read back'])));\n  return respond(200, withId(result('applied', true, `${fmtMin(got)} logged`, null, warnings)));\n}\nif (R.command === 'task.complete' || R.command === 'task.reopen') {\n  const am = v('Actual Minutes');\n  const got = { status: v('Status'), actualMinutes: typeof am === 'number' ? Math.round(am) : null };\n  const ok = P && got.status === want.status && got.actualMinutes === want.actualMinutes;\n  if (!ok) return respond(200, withId(result('unverified', false, null, 'Refresh to see what Notion holds now.', [P ? `Notion reads ${got.status}` : 'The change could not be read back'])));\n  const what = `Task reads ${got.status}${R.command === 'task.complete' && got.actualMinutes !== null ? `, ${fmtMin(got.actualMinutes)} logged` : ''}`;\n  return respond(200, withId(result('applied', true, what, null, warnings)));\n}\n\nif (R.command === 'decision.answer') {\n  const got = { status: v('Status'), decision: v('Your Decision'), reasoning: (v('Your Reasoning') || '').trim() || null };\n  const ok = P && got.status === 'Decided' && got.decision === want.decision && got.reasoning === want.reasoning;\n  if (!ok) return respond(200, withId(result('unverified', false, null, 'Refresh to see what Notion holds now.', [P ? `Notion reads ${got.status}${got.decision ? `, ${got.decision}` : ''}` : 'The answer could not be read back'])));\n  const next = plan.type === 'Plan Approval'\n    ? (got.decision === 'Accepted' ? 'The plan is applied within 15 minutes; this row then reads Applied.'\n      : got.decision === 'Modified' ? 'A revised plan comes back for approval within 15 minutes.'\n      : 'The plan is closed within 15 minutes; nothing is created.')\n    : 'Stored. Acting on this kind of decision arrives with Phase 7.';\n  return respond(200, withId(result('recorded', true, `Decision reads Decided: ${got.decision}${got.reasoning ? ', with your reasoning' : ''}`, next, warnings)));\n}\nif (R.command === 'decision.revise') {\n  const got = { status: v('Status'), decision: v('Your Decision'), reasoning: (v('Your Reasoning') || '').trim() };\n  const ok = P && got.status === 'Decided' && got.decision === want.decision && got.reasoning.startsWith(want.reasoningStarts);\n  if (!ok) return respond(200, withId(result('unverified', false, null, 'Refresh to see what Notion holds now.', [P ? `Notion reads ${got.status}${got.decision ? `, ${got.decision}` : ''}` : 'The answer could not be read back'])));\n  const from = plan.previous && plan.previous !== got.decision ? ` (was ${plan.previous})` : '';\n  return respond(200, withId(result('recorded', true, `Decision reads Decided: ${got.decision}${from}, with your reasoning; the earlier answer is kept in the row`, 'Stored. Acting on this kind of decision arrives with Phase 7.', warnings)));\n}\n\nif (R.command.startsWith('inbox.')) {\n  const got = { status: v('Status'), detail: v('Detail') || '' };\n  const ok = P && got.status === want.status && (!want.detailHas || got.detail.includes(want.detailHas));\n  if (!ok) return respond(200, withId(result('unverified', false, null, 'Refresh to see what Notion holds now.', [P ? `Notion reads ${got.status}` : 'The change could not be read back'])));\n  const what = R.command === 'inbox.clarify' ? 'Item reads Reviewed, with your clarification in its detail'\n    : R.command === 'inbox.restore' ? `Item reads ${got.status} again`\n    : `Item reads ${got.status}; its earlier status is noted in its detail${R.reason ? ', with your reason' : ''}`;\n  const next = R.command === 'inbox.clarify' ? 'Promote it when you are ready; the reconciler will read your note then.' : null;\n  return respond(200, withId(result('applied', true, what, next, warnings)));\n}\nreturn respond(422, withId({ error: { code: 'command_unavailable', message: 'This action is not available yet', field: null, current: null, retryable: false } }));\n"
+      },
+      {
+        "type": "addNode",
+        "node": {
+          "name": "Mark read?",
+          "type": "n8n-nodes-base.if",
+          "typeVersion": 2.2,
+          "position": [
+            880,
+            -560
+          ],
+          "parameters": {
+            "conditions": {
+              "combinator": "and",
+              "conditions": [
+                {
+                  "leftValue": "={{ $json.route === 'markRead' }}",
+                  "operator": {
+                    "type": "boolean",
+                    "operation": "true",
+                    "singleValue": true
+                  },
+                  "rightValue": ""
+                }
+              ],
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "loose"
+              }
+            },
+            "options": {}
+          }
+        }
+      },
+      {
+        "type": "addNode",
+        "node": {
+          "name": "Mark read",
+          "type": "n8n-nodes-base.postgres",
+          "typeVersion": 2.6,
+          "position": [
+            1104,
+            -560
+          ],
+          "parameters": {
+            "operation": "executeQuery",
+            "query": "UPDATE outbox SET read_at = coalesce(read_at, now())\nWHERE id = $1::uuid AND user_id = $2 AND NOT is_test\n  AND status NOT IN ('cancelled','suppressed_dedupe')\n  AND created_at > now() - interval '30 days'\nRETURNING id, read_at;\n",
+            "options": {
+              "queryReplacement": "={{ [$json.notificationId, $json.user_id] }}"
+            }
+          }
+        }
+      },
+      {
+        "type": "setNodeSettings",
+        "nodeName": "Mark read",
+        "settings": {
+          "alwaysOutputData": true,
+          "onError": "continueRegularOutput"
+        }
+      },
+      {
+        "type": "removeConnection",
+        "source": "Route ok?",
+        "target": "Scope?",
+        "sourceIndex": 0
+      },
+      {
+        "type": "addConnection",
+        "source": "Route ok?",
+        "target": "Mark read?",
+        "sourceIndex": 0
+      },
+      {
+        "type": "addConnection",
+        "source": "Mark read?",
+        "target": "Scope?",
+        "sourceIndex": 1
+      },
+      {
+        "type": "addConnection",
+        "source": "Mark read?",
+        "target": "Mark read",
+        "sourceIndex": 0
+      },
+      {
+        "type": "addConnection",
+        "source": "Mark read",
+        "target": "Finish",
+        "sourceIndex": 0
+      }
+    ],
+    "api-read": [
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Route",
+        "path": "/jsCode",
+        "value": "// api-read \u00b7 Route (PWA P1). Validates the gateway's read request and lists the Notion reads it needs.\n// Input: the Webhook item ({ body: {...} }) or the test trigger item ({ resource, params, ... }).\n// Output: one item. ok:false \u2192 Shape answers with the error; ok:true \u2192 one Notion query per entry in reads.\nconst DS = {\n  goals: 'e9cce342-1db9-47e9-9c78-ce683dbee867', milestones: 'a857ad40-8a6a-48da-9c80-55402a9e5114',\n  tasks: '677c42f7-3830-4a41-ab50-db4cd9d4496f', projects: '003df1d5-0b95-4942-895e-d1e29ff8834b',\n  dq: '8cc5c6da-17b9-4c8c-918c-04963f44a4c1', inbox: '0764216a-e243-4b57-9344-4665f6f3433d',\n  areas: '94d4a325-d0d7-4c5f-b57c-fa8c881e6dcd'\n};\nconst UUID = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;\nconst DATE = /^\\d{4}-\\d{2}-\\d{2}$/;\nconst dash = id => { const h = id.replace(/-/g, '').toLowerCase(); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`; };\nconst londonToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());\nconst STATUSES = {\n  goals: ['Aspirational', 'Incubating', 'Active', 'Achieved', 'Abandoned', 'Superseded'],\n  tasks: ['Inbox', 'Next', 'Scheduled', 'In Progress', 'Waiting', 'Completed', 'Deferred', 'Cancelled']\n};\nconst GATED = ['today', 'notifications', 'reviews', 'rewards'];\n// What the app may offer (contract \u00a75). Changing what is live means editing only this block.\n// commands: what the app may offer. Each must be carried out by api-command (P2a and P2b-1 live 26 Nov 2026; PWA 0.3.0 adds\n// decision.revise, milestone.complete/reopen, outcome.observe and inbox.restore, the Undo after Defer or Discard; P2c adds\n// capture.item, inbox.promote and goal.plan; P2d adds import.preview and import.start).\n// push: the app also needs push.vapidPublicKey in /session, which only gateway 0.4.0 adds (contract 1.5).\nconst CONTRACT = '1.7.0';   // stamped on /session by \"Stamp contract\" (Shape still says 1.4.0 until it is next edited)\nconst FEATURES = {\n  views: { goals: true, goalDetail: true, goalHistory: false, tasks: true, projects: true, decisions: true, inbox: true, today: true, notifications: true, reviews: true, rewards: false },\n  progress: { scope: true, banking: true, outcome: true, plannedWorkExcludesCancelled: true, history: false },\n  commands: ['task.complete', 'task.reopen', 'decision.answer', 'decision.revise', 'inbox.discard', 'inbox.defer', 'inbox.clarify', 'inbox.restore',\n    'milestone.setCompletion', 'milestone.useTaskDerived', 'milestone.complete', 'milestone.reopen', 'outcome.observe',\n    'capture.item', 'inbox.promote', 'goal.plan', 'import.preview', 'import.start', 'notifications.markRead',\n    'review.answer', 'task.logMinutes'], push: true, companion: false\n};\n\nconst raw = $input.first().json || {};\nconst req = (raw.body && typeof raw.body === 'object' && raw.body.resource !== undefined) ? raw.body : raw;\nlet viaWebhook = false;\ntry { viaWebhook = $('Webhook').isExecuted === true; } catch (e) { viaWebhook = false; }\nconst base = {\n  viaWebhook, requestId: typeof req.requestId === 'string' ? req.requestId.slice(0, 64) : 'no-request-id',\n  user: typeof req.user === 'string' ? req.user.slice(0, 200) : null,\n  gatewayVersion: typeof req.gatewayVersion === 'string' ? req.gatewayVersion.slice(0, 20) : null,\n  today: londonToday(), startedAt: new Date().toISOString()\n};\nconst fail = (status, code, message, field) => [{ json: { ...base, ok: false, status, error: { code, message, ...(field ? { field } : {}), retryable: false } } }];\n\nconst resource = typeof req.resource === 'string' ? req.resource : '';\nconst params = (req.params && typeof req.params === 'object' && !Array.isArray(req.params)) ? req.params : {};\nconst list = v => (v === undefined ? [] : Array.isArray(v) ? v : [v]).map(String);\nconst one = v => (Array.isArray(v) ? v[0] : v);\n\nlet m, kind, id = null;\nif (resource === 'session') kind = 'session';\nelse if ((m = resource.match(/^views\\/goals\\/([0-9a-f-]{32,36})\\/history$/i))) return fail(404, 'not_available', 'Goal history is not available yet');\nelse if ((m = resource.match(/^views\\/goals\\/([0-9a-f-]{32,36})$/i)) && UUID.test(m[1])) { kind = 'goalDetail'; id = dash(m[1]); }\nelse if ((m = resource.match(/^views\\/(goals|tasks|projects|decisions|inbox)$/))) kind = m[1];\n// Contract 1.5 (Phase 5A): today's briefing, stored by 05_daily_briefing in lifeos.briefings. Served only once\n// features.views.today is switched on (after the briefings table exists); until then it stays 404 not_available.\nelse if (resource === 'views/today' && FEATURES.views.today) kind = 'today';\n// Contract 1.5 (Phase 5C): the outbox as a list, from lifeos.outbox (never Notion).\nelse if (resource === 'views/notifications' && FEATURES.views.notifications) kind = 'notifications';\n// Contract 1.6 (Phase 6A): the evening review, from lifeos.review_items (answers) and the tasks planned that day (Notion).\nelse if (resource === 'views/reviews' && FEATURES.views.reviews) kind = 'reviews';\nelse if ((m = resource.match(/^views\\/([a-z]+)$/)) && GATED.includes(m[1])) return fail(404, 'not_available', `The ${m[1]} view is not available yet`);\nelse return fail(404, 'not_found', 'No such resource');\n\n// Parameters (the gateway allowlists names; values are checked here)\nconst p = {};\nif (kind === 'goals' || kind === 'tasks') {\n  const st = list(params.status);\n  const bad = st.find(s => !STATUSES[kind].includes(s));\n  if (bad !== undefined) return fail(400, 'invalid_args', `Unknown status \"${bad.slice(0, 40)}\"`, 'status');\n  p.status = st;\n}\nfor (const k of ['area', 'project', 'milestone']) {\n  const v = one(params[k]);\n  if (v === undefined) continue;\n  if (!UUID.test(String(v))) return fail(400, 'invalid_args', `${k} must be an id`, k);\n  p[k] = dash(String(v));\n}\nif (params.scheduledFor !== undefined) {\n  const v = String(one(params.scheduledFor));\n  if (!DATE.test(v)) return fail(400, 'invalid_args', 'scheduledFor must be YYYY-MM-DD', 'scheduledFor');\n  p.scheduledFor = v;\n}\nif (params.limit !== undefined) {\n  const n = Number(one(params.limit));\n  if (!Number.isInteger(n) || n < 1 || n > 200) return fail(400, 'invalid_args', 'limit must be 1\u2013200', 'limit');\n  p.limit = n;\n}\nif (params.cursor !== undefined) {\n  const v = String(one(params.cursor));\n  if (!/^\\d{1,6}$/.test(v)) return fail(400, 'invalid_args', 'cursor is not valid', 'cursor');\n  p.cursor = Number(v);\n}\n\n// Notion reads. Every read is a data-source query; Shape sorts the results by each page's parent data source.\nconst q = (ds, filter, sorts) => ({ url: `https://api.notion.com/v1/data_sources/${DS[ds]}/query`, body: { page_size: 100, ...(filter ? { filter } : {}), ...(sorts ? { sorts } : {}) } });\nconst sel = (property, op, value) => ({ property, select: { [op]: value } });\nconst OPEN_TASKS = { and: [sel('Status', 'does_not_equal', 'Completed'), sel('Status', 'does_not_equal', 'Cancelled')] };\nconst daysAgoIso = n => new Date(Date.now() - n * 86400000).toISOString();\nlet reads = [];\nswitch (kind) {\n  case 'session': reads = [q('areas')]; break;   // contract 1.3: the Areas capture and promote file under\n  case 'goals':\n    reads = [q('goals', { and: ['Achieved', 'Abandoned', 'Superseded'].filter(s => !p.status.includes(s)).map(s => sel('Status', 'does_not_equal', s)) }), q('areas')];\n    if (!reads[0].body.filter.and.length) delete reads[0].body.filter;\n    break;\n  case 'goalDetail':\n    reads = [q('goals'), q('milestones', { property: 'Goal', relation: { contains: id } }), q('projects'), q('tasks', OPEN_TASKS),\n      q('dq', { and: [sel('Type', 'equals', 'Plan Approval'), { property: 'Affected Goals', relation: { contains: id } }] }, [{ timestamp: 'created_time', direction: 'descending' }]),\n      q('areas')];\n    break;\n  case 'tasks': {\n    // Default: open tasks plus tasks completed in the last 14 days. Asking for Completed or Cancelled reads all of them.\n    const wantsClosed = p.status.filter(s => s === 'Completed' || s === 'Cancelled');\n    const or = [OPEN_TASKS, { and: [sel('Status', 'equals', 'Completed'), { timestamp: 'last_edited_time', last_edited_time: { on_or_after: daysAgoIso(14) } }] }];\n    for (const s of wantsClosed) or.push(sel('Status', 'equals', s));\n    reads = [q('tasks', { or }), q('projects'), q('milestones'), q('areas')];\n    break;\n  }\n  case 'projects':\n    reads = [q('projects', { and: [sel('Status', 'does_not_equal', 'Completed'), sel('Status', 'does_not_equal', 'Archived')] }), q('goals'), q('tasks', OPEN_TASKS)];\n    break;\n  case 'decisions':\n    reads = [q('dq', { or: [sel('Status', 'equals', 'Awaiting You'), sel('Status', 'equals', 'Decided')] }), q('goals'), q('projects'), q('areas')];\n    break;\n  case 'inbox':\n    reads = [q('inbox', { or: [sel('Status', 'equals', 'New'), sel('Status', 'equals', 'Reviewed')] }), q('areas')];\n    break;\n}\n// Today and Notifications read Postgres (\"Read briefing\", \"Read notifications\"), never Notion (contract 1.5).\n// Reviews reads Postgres first (\"Read review items\" picks the day), then Notion (\"Review reads\").\nconst pg = kind === 'today' ? { user_id: 'owner', date: base.today } : kind === 'notifications' ? { user_id: 'owner' }\n  : kind === 'reviews' ? { user_id: 'owner', today: base.today } : null;\nreturn [{ json: { ...base, ok: true, resource, kind, id, params: p, reads, readCount: reads.length, pg, features: FEATURES, contract: CONTRACT } }];\n"
+      },
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Shape today",
+        "path": "/jsCode",
+        "value": "// api-read \u00b7 Shape today (contract 1.5, Phase 5A). Answers /views/today from the row 05_daily_briefing stored in\n// lifeos.briefings. Nothing is recomputed: the briefing was built, and its sensitivity applied, when it was stored.\n// Input: \"Read briefing\" (Postgres). Output: { viaWebhook, status, body } like Shape.\nconst C = $('Route').first().json;\nconst respond = (status, body) => [{ json: { viaWebhook: C.viaWebhook, status, body } }];\nconst unavailable = (message, retryable) => respond(503, { error: { code: 'upstream_unavailable', message, retryable, requestId: C.requestId } });\nconst rows = $input.all().map(i => i.json || {});\nif (rows.some(r => r.error)) return unavailable('The briefing could not be read just now', true);\nconst row = rows.find(r => Object.hasOwn(r, 'briefing'));\nlet brief = null;\ntry { brief = row ? (typeof row.briefing === 'string' ? JSON.parse(row.briefing) : row.briefing) : null; }\ncatch (e) { return unavailable('The stored briefing could not be read', false); }\nif (row && (!brief || typeof brief !== 'object' || !Array.isArray(brief.top) || !Array.isArray(brief.deferred) || !brief.generatedAt || !Number.isInteger(brief.omitted?.sensitivityUnknown) || brief.omitted.sensitivityUnknown < 0))\n  return unavailable('Invalid stored briefing', false);\nconst now = new Date().toISOString();\nreturn respond(200, { schemaVersion: '1.0', resource: 'today', generatedAt: now,\n  sourceSyncedAt: brief && brief.generatedAt ? brief.generatedAt : now, stale: false, cacheAgeSeconds: 0,\n  data: brief, omitted: { sensitivityUnknown: brief ? (brief.omitted?.sensitivityUnknown ?? null) : 0 },\n  warnings: brief ? [] : [{ code: 'no_briefing', message: 'No briefing yet today. It is made at 06:30.' }] });\n"
+      },
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Shape notifications",
+        "path": "/jsCode",
+        "value": "// api-read \u00b7 Shape notifications (contract 1.5, Phase 5C). Answers /views/notifications from lifeos.outbox:\n// the last 30 days of messages (not tests, not cancelled, not de-duplicated repeats), newest first, at most 50.\n// Push text and email subjects never hold record text (fixed phrases); the email body is not returned.\n// Input: \"Read notifications\" (Postgres, one row). Output: { viaWebhook, status, body } like Shape.\nconst C = $('Route').first().json;\nconst respond = (status, body) => [{ json: { viaWebhook: C.viaWebhook, status, body } }];\nconst row = ($input.first() || {}).json || {};\nif (typeof row.items === 'string') { try { row.items = JSON.parse(row.items); } catch (e) { row.items = null; } }\nif (row.error || !Array.isArray(row.items) || (row.quiet_until != null && !Number.isFinite(Date.parse(row.quiet_until)))) return respond(503, { error: { code: 'upstream_unavailable', message: 'Notifications could not be read just now', retryable: true, requestId: C.requestId } });\nconst hm = t => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' }).format(new Date(t));\nconst ROUTE = { briefing: 'today', review: 'reviews', blocking: 'decisions', nudge: 'today', system: 'today' };\nconst label = x => {\n  const sent = (x.deliveries || []).filter(d => d.status === 'delivered').map(d => d.adapter);\n  switch (x.status) {\n    case 'sent': return sent.length ? `Sent by ${sent.join(' and ')}` : 'In app only';\n    case 'partial': return `Partly sent${sent.length ? ` (${sent.join(' and ')} worked)` : ''}`;\n    case 'failed': return 'Not delivered';\n    case 'held_quiet': return x.release_after ? `Held for quiet time until ${hm(x.release_after)}` : 'Held for quiet time';\n    case 'held_budget': return x.release_after ? `Waiting for the ${hm(x.release_after)} slot` : 'Waiting for the next slot';\n    case 'sending': return 'Sending';\n    default: return 'Queued';\n  }\n};\nconst items = row.items.map(x => ({\n  id: x.id, createdAt: x.created_at, localDate: x.local_date, kind: x.kind, text: x.push_text, subject: x.email_subject || null,\n  status: x.status, statusLabel: label(x), heldUntil: /^held_/.test(x.status) ? x.release_after || null : null,\n  read: !!x.read_at, readAt: x.read_at || null, route: ROUTE[x.kind] || 'today', privateOmitted: x.private_omitted ?? null,\n  channels: (x.deliveries || []).map(d => ({ adapter: d.adapter, status: d.status, at: d.at }))\n}));\nconst quiet = row.quiet_until && new Date(row.quiet_until) > new Date() ? row.quiet_until : null;\nconst now = new Date().toISOString();\nreturn respond(200, { schemaVersion: '1.0', resource: 'notifications', generatedAt: now, sourceSyncedAt: now, stale: false, cacheAgeSeconds: 0,\n  data: { notifications: items, unreadCount: items.filter(i => !i.read).length, quietUntil: quiet },\n  omitted: { sensitivityUnknown: 0 }, warnings: [] });\n"
+      }
+    ],
+    "sub_send_message": [
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Load message",
+        "path": "/query",
+        "value": "SELECT o.id, o.status, o.kind, o.push_text, o.unsolicited, o.slot, o.priority, o.thread_key, o.is_test, o.email_subject, o.email_text, (SELECT q.until FROM quiet_until q WHERE q.user_id = o.user_id) AS quiet_until, (SELECT coalesce(json_agg(json_build_object('thread_key', s.thread_key, 'slot', s.slot)), '[]'::json) FROM outbox s WHERE s.user_id = o.user_id AND s.unsolicited AND s.is_test = o.is_test AND s.id <> o.id AND s.status IN ('sent','partial','sending') AND ((s.status = 'sending' AND greatest(s.created_at, coalesce(s.release_after, s.created_at)) > now() - interval '1 day') OR EXISTS (SELECT 1 FROM deliveries d WHERE d.outbox_id = s.id AND (d.attempted_at AT TIME ZONE 'Europe/London')::date = $2::date))) AS sent_today FROM outbox o WHERE o.id = $1::uuid;"
+      },
+      {
+        "type": "addNode",
+        "node": {
+          "name": "Push?",
+          "type": "n8n-nodes-base.if",
+          "typeVersion": 2.2,
+          "position": [
+            1792,
+            160
+          ],
+          "parameters": {
+            "conditions": {
+              "combinator": "and",
+              "conditions": [
+                {
+                  "leftValue": "={{ !!$('Load message').first().json.push_text }}",
+                  "operator": {
+                    "operation": "true",
+                    "singleValue": true,
+                    "type": "boolean"
+                  },
+                  "rightValue": ""
+                }
+              ],
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "loose"
+              }
+            },
+            "options": {}
+          }
+        }
+      },
+      {
+        "type": "addNode",
+        "node": {
+          "name": "Send push",
+          "type": "n8n-nodes-base.httpRequest",
+          "typeVersion": 4.2,
+          "position": [
+            2016,
+            64
+          ],
+          "parameters": {
+            "method": "POST",
+            "url": "http://lifeos-gateway:8788/internal/deliver",
+            "authentication": "genericCredentialType",
+            "genericAuthType": "httpHeaderAuth",
+            "sendBody": true,
+            "specifyBody": "json",
+            "jsonBody": "={{ JSON.stringify({ outboxId: $('Decide').first().json.outbox_id, text: $('Load message').first().json.push_text, route: ({ briefing: 'today', blocking: 'decisions', review: 'reviews' })[$('Load message').first().json.kind] || 'today' }) }}",
+            "options": {
+              "timeout": 30000,
+              "redirect": {
+                "redirect": {
+                  "followRedirects": false
+                }
+              },
+              "response": {
+                "response": {
+                  "fullResponse": true,
+                  "neverError": true
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "setNodeSettings",
+        "nodeName": "Send push",
+        "settings": {
+          "onError": "continueRegularOutput",
+          "alwaysOutputData": true
+        }
+      },
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Finish",
+        "path": "/jsCode",
+        "value": "// Node: Finish \u2014 Code. After the adapters. Final status from what the adapters recorded: every adapter that ran\n// delivered \u2192 sent; some \u2192 partial; none \u2192 failed. \"Skipped\" (push with no device subscribed) doesn't count either\n// way. No adapter ran \u2192 sent with a \"skipped\" delivery, so the PWA Notifications list still shows it.\nconst D = $('Decide').first().json;\nconst ran = n => { try { return $(n).isExecuted; } catch (e) { return false; } };\nconst results = [];\nlet mixed = false;\nif (ran('Send email')) {\n  const e = $('Send email').first().json || {};\n  const ok = Array.isArray(e.accepted) && e.accepted.length > 0 && !e.error;\n  results.push({ adapter: 'email', status: ok ? 'delivered' : 'failed', detail: ok ? `accepted ${e.accepted.length}` : ('email not confirmed: ' + String((e.error && (e.error.message || e.error)) || 'no response').replace(/[^\\s<>@]+@[^\\s<>@]+/g, '<address>')).slice(0, 300) });\n}\nif (ran('Send push')) {\n  // Gateway /internal/deliver answers { devices, sent, failed, revoked } (gateway 0.4.0); full response, never throws.\n  const r = $('Send push').first().json || {};\n  const b = r.body && typeof r.body === 'object' ? r.body : {};\n  if (r.statusCode === 200 && [b.devices, b.failed, b.revoked, b.sent].every(v => Number.isSafeInteger(v) && v >= 0) &&\n      b.devices === b.sent + b.failed + b.revoked) {\n    // Expired endpoints are no longer subscribers. A live device failure or uncertain tracking degrades success.\n    mixed = b.sent > 0 && (b.failed > 0 || b.trackingFailed === true);\n    if (b.devices === 0) results.push({ adapter: 'push', status: 'skipped', detail: 'no device has notifications on' });\n    else results.push({ adapter: 'push', status: b.sent > 0 ? 'delivered' : 'failed', detail: `${b.sent} of ${b.devices} device${b.devices === 1 ? '' : 's'}${b.revoked ? `, ${b.revoked} revoked` : ''}` });\n  } else {\n   const raw = b.error?.code || r.error?.code;\n    const code = ['ECONNREFUSED','ETIMEDOUT','text_not_allowed','push_error','push_unavailable'].includes(raw) ? raw : '';\n    results.push({ adapter: 'push', status: 'failed', detail: `gateway ${r.statusCode || 'no answer'}${code ? ` ${code}` : ''}`.slice(0, 300) });\n  }\n}\nconst counted = results.filter(x => x.status !== 'skipped');\nconst delivered = counted.filter(x => x.status === 'delivered').length;\nconst status = mixed ? 'partial' : !counted.length ? 'sent' : delivered === counted.length ? 'sent' : delivered ? 'partial' : 'failed';\nconst deliveries = results.length ? results : [{ adapter: 'push', status: 'skipped', detail: 'no adapter configured for this message yet' }];\nreturn [{ json: { outbox_id: D.outbox_id, status, deliveries } }];\n"
+      },
+      {
+        "type": "removeConnection",
+        "source": "Email?",
+        "target": "Finish",
+        "sourceIndex": 1
+      },
+      {
+        "type": "removeConnection",
+        "source": "Send email",
+        "target": "Finish"
+      },
+      {
+        "type": "addConnection",
+        "source": "Email?",
+        "target": "Push?",
+        "sourceIndex": 1
+      },
+      {
+        "type": "addConnection",
+        "source": "Send email",
+        "target": "Push?"
+      },
+      {
+        "type": "addConnection",
+        "source": "Push?",
+        "target": "Send push",
+        "sourceIndex": 0
+      },
+      {
+        "type": "addConnection",
+        "source": "Push?",
+        "target": "Finish",
+        "sourceIndex": 1
+      },
+      {
+        "type": "addConnection",
+        "source": "Send push",
+        "target": "Finish"
+      },
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Record delivery",
+        "path": "/query",
+        "value": "WITH marked AS (\n UPDATE outbox SET status = $2 WHERE id = $1::uuid AND status = 'sending'\n AND is_test = $4::boolean RETURNING id, status, is_test\n), added AS (\n INSERT INTO deliveries(outbox_id,adapter,status,detail,is_test)\n SELECT marked.id, x->>'adapter', x->>'status', x->>'detail', marked.is_test\n FROM marked CROSS JOIN jsonb_array_elements($3::jsonb) x RETURNING 1\n)\nSELECT id,status,(SELECT count(*) FROM added)::int AS deliveries FROM marked;"
+      },
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Decide",
+        "path": "/jsCode",
+        "value": "// ===== Life OS 5B helpers (lib p5b-1) =====\nconst LIB_VERSION = 'p5b-lib-1';\nfunction fail(msg) { throw new Error('[sub_send_message] ' + msg); }\nconst londonParts = d => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(p => [p.type, p.value]));\nconst londonDate = d => { const p = londonParts(d); return `${p.year}-${p.month}-${p.day}`; };\n// The next fixed slot (06:30 or 20:30 Europe/London) strictly after `now`, as an ISO instant.\nfunction nextFixedSlot(now) {\n  const t = new Date(Math.floor(now.getTime() / 60000) * 60000 + 60000);\n  for (let i = 0; i < 2 * 24 * 60; i += 1) {\n    const d = new Date(t.getTime() + i * 60000), p = londonParts(d);\n    if ((p.hour === '06' || p.hour === '20') && p.minute === '30') return d.toISOString();\n  }\n  fail('no fixed slot found in 48 h');\n}\n// Push text is never record text: fixed phrases and counts only (the gateway checks the same list).\nconst PUSH_ALLOWED = [/^Your briefing is ready$/, /^\\d{1,2} decisions? waiting$/, /^Your evening review is ready$/, /^Your weekly review is ready$/, /^Life OS test message$/];\n\n// Node: Decide \u2014 Code. After \"Load message\" (the outbox row, quiet_until, and today's delivered unsolicited\n// messages). Budget (Handoff: message budget): at most 3 unsolicited threads a day: the 06:30 slot, the 20:30\n// slot and one floating slot for a Blocking item. A thread counts once. Quiet-until holds everything, Blocking\n// included, and never drops. Non-urgent items wait for the next fixed slot; a released item may use any of\n// the 3 places still free. Decides only; \"Hold\" or the adapters act.\nconst P = $('Prepare').first().json;\nconst r = $input.first().json || {};\nconst now = new Date(P.now);\nconst done = (status, reason) => [{ json: { action: 'done', status, reason, outbox_id: r.id || P.outbox_id || null } }];\nif (!r.id) return P.mode === 'new' ? done('suppressed_dedupe', 'same dedupe key already used today') : done('not_found', 'no such outbox row');\nif (P.mode === 'release' && !['held_quiet', 'held_budget'].includes(r.status)) return done(r.status, 'not held');\nif (P.mode === 'new' && r.status !== 'queued') return done(r.status, 'already decided');\nconst hold = (status, releaseAfter, reason) => [{ json: { action: 'hold', outbox_id: r.id, status, release_after: releaseAfter, reason } }];\nconst send = reason => [{ json: { action: 'send', outbox_id: r.id, status: 'sending', release_after: null, reason } }];\n\nif (r.quiet_until != null && !Number.isFinite(Date.parse(r.quiet_until))) throw Error('Invalid quiet time');\nif (r.quiet_until && new Date(r.quiet_until) > now) return hold('held_quiet', new Date(r.quiet_until).toISOString(), 'quiet until set');\nif (!r.unsolicited) return send('asked for');\nconst sent = Array.isArray(r.sent_today) ? r.sent_today : (typeof r.sent_today === 'string' ? JSON.parse(r.sent_today) : null);\nif (!Array.isArray(sent) || sent.some(s => !s?.thread_key)) throw Error('Missing message budget');\nif (sent.some(s => s.thread_key === r.thread_key)) return send('same thread as a message already sent today');\nconst threads = new Set(sent.map(s => s.thread_key)).size;\nconst next = nextFixedSlot(now);\nif (threads >= 3) return hold('held_budget', next, '3 unsolicited messages already today');\nif (P.mode === 'release') return send('released into a free place');\nconst used = slot => sent.some(s => s.slot === slot);\nif (r.slot === 'morning' || r.slot === 'evening') return used(r.slot) ? hold('held_budget', next, `${r.slot} slot already used`) : send(`${r.slot} slot`);\nif (r.slot === 'floating') {\n  if (r.priority !== 'blocking') return hold('held_budget', next, 'floating slot is for Blocking items; waits for the next fixed slot');\n  return used('floating') ? hold('held_budget', next, 'floating slot already used today') : send('floating slot (Blocking)');\n}\nreturn hold('held_budget', next, 'non-urgent: waits for the next fixed slot');\n"
+      },
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Mark sending",
+        "path": "/query",
+        "value": "UPDATE outbox SET status = 'sending', decided_reason = $2 WHERE id = $1::uuid AND (status = 'queued' OR (status IN ('held_quiet','held_budget') AND release_after <= now())) RETURNING id;"
+      },
+      {
+        "type": "setNodeSettings",
+        "nodeName": "Mark sending",
+        "settings": {
+          "alwaysOutputData": true
+        }
+      },
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Hold",
+        "path": "/query",
+        "value": "UPDATE outbox SET status = $2, release_after = $3::timestamptz, decided_reason = $4 WHERE id = $1::uuid AND (status = 'queued' OR (status IN ('held_quiet','held_budget') AND release_after <= now())) RETURNING id, status;"
+      },
+      {
+        "type": "setNodeParameter",
+        "nodeName": "Out",
+        "path": "/jsCode",
+        "value": "const ran = n => { try { return $(n).isExecuted; } catch (e) { return false; } };\nconst D = $(ran('Recheck') ? 'Recheck' : 'Decide').first().json;\nlet status = D.status;\nif (ran('Record delivery')) status = ($('Record delivery').first().json || {}).status || 'unknown';\nelse if (ran('Return to hold')) status = $('Return to hold').first().json.status || 'unknown';\nelse if (ran('Hold')) status = ($('Hold').first().json || {}).status || 'unknown';\nreturn [{ json: { outbox_id: D.outbox_id, status, action: D.action, reason: D.reason } }];\n\n"
+      },
+      {
+        "type": "addNode",
+        "node": {
+          "name": "Read reservation",
+          "type": "n8n-nodes-base.postgres",
+          "typeVersion": 2.6,
+          "position": [
+            1232,
+            -400
+          ],
+          "parameters": {
+            "operation": "executeQuery",
+            "query": "SELECT o.id, o.status, o.kind, o.push_text, o.unsolicited, o.slot, o.priority, o.thread_key, o.is_test, o.email_subject, o.email_text, (SELECT q.until FROM quiet_until q WHERE q.user_id = o.user_id) AS quiet_until, (SELECT coalesce(json_agg(json_build_object('thread_key', s.thread_key, 'slot', s.slot)), '[]'::json) FROM outbox s WHERE s.user_id = o.user_id AND s.unsolicited AND s.is_test = o.is_test AND s.id <> o.id AND s.status IN ('sent','partial','sending') AND ((s.status = 'sending' AND greatest(s.created_at, coalesce(s.release_after, s.created_at)) > now() - interval '1 day') OR EXISTS (SELECT 1 FROM deliveries d WHERE d.outbox_id = s.id AND (d.attempted_at AT TIME ZONE 'Europe/London')::date = (now() AT TIME ZONE 'Europe/London')::date))) AS sent_today FROM outbox o WHERE o.id = $1::uuid;",
+            "options": {
+              "queryReplacement": "={{ [$json.id] }}"
+            }
+          }
+        }
+      },
+      {
+        "type": "setNodeSettings",
+        "nodeName": "Read reservation",
+        "settings": {
+          "alwaysOutputData": true
+        }
+      },
+      {
+        "type": "addNode",
+        "node": {
+          "name": "Recheck",
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [
+            1456,
+            -400
+          ],
+          "parameters": {
+            "jsCode": "// ===== Life OS 5B helpers (lib p5b-1) =====\nconst LIB_VERSION = 'p5b-lib-1';\nfunction fail(msg) { throw new Error('[sub_send_message] ' + msg); }\nconst londonParts = d => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(p => [p.type, p.value]));\nconst londonDate = d => { const p = londonParts(d); return `${p.year}-${p.month}-${p.day}`; };\n// The next fixed slot (06:30 or 20:30 Europe/London) strictly after `now`, as an ISO instant.\nfunction nextFixedSlot(now) {\n  const t = new Date(Math.floor(now.getTime() / 60000) * 60000 + 60000);\n  for (let i = 0; i < 2 * 24 * 60; i += 1) {\n    const d = new Date(t.getTime() + i * 60000), p = londonParts(d);\n    if ((p.hour === '06' || p.hour === '20') && p.minute === '30') return d.toISOString();\n  }\n  fail('no fixed slot found in 48 h');\n}\n// Push text is never record text: fixed phrases and counts only (the gateway checks the same list).\nconst PUSH_ALLOWED = [/^Your briefing is ready$/, /^\\d{1,2} decisions? waiting$/, /^Your evening review is ready$/, /^Your weekly review is ready$/, /^Life OS test message$/];\n\n// Node: Decide \u2014 Code. After \"Load message\" (the outbox row, quiet_until, and today's delivered unsolicited\n// messages). Budget (Handoff: message budget): at most 3 unsolicited threads a day: the 06:30 slot, the 20:30\n// slot and one floating slot for a Blocking item. A thread counts once. Quiet-until holds everything, Blocking\n// included, and never drops. Non-urgent items wait for the next fixed slot; a released item may use any of\n// the 3 places still free. Decides only; \"Hold\" or the adapters act.\nconst P = $('Prepare').first().json;\nconst r = $input.first().json || {};\n\nconst now = new Date();\nif (!r.id || r.status !== 'sending') throw Error('Reservation unavailable: another run may have claimed this message');\nconst hold = (status, releaseAfter, reason) => [{ json: { action: 'hold', outbox_id: r.id, status, release_after: releaseAfter, reason } }];\nconst send = reason => [{ json: { action: 'send', outbox_id: r.id, status: 'sending', release_after: null, reason } }];\n\nif (r.quiet_until != null && !Number.isFinite(Date.parse(r.quiet_until))) throw Error('Invalid quiet time');\nif (r.quiet_until && new Date(r.quiet_until) > now) return hold('held_quiet', new Date(r.quiet_until).toISOString(), 'quiet until set');\nif (!r.unsolicited) return send('asked for');\nconst sent = Array.isArray(r.sent_today) ? r.sent_today : (typeof r.sent_today === 'string' ? JSON.parse(r.sent_today) : null);\nif (!Array.isArray(sent) || sent.some(s => !s?.thread_key)) throw Error('Missing message budget');\nif (sent.some(s => s.thread_key === r.thread_key)) return send('same thread as a message already sent today');\nconst threads = new Set(sent.map(s => s.thread_key)).size;\nconst next = nextFixedSlot(now);\nif (threads >= 3) return hold('held_budget', next, '3 unsolicited messages already today');\nif (P.mode === 'release') return send('released into a free place');\nconst used = slot => sent.some(s => s.slot === slot);\nif (r.slot === 'morning' || r.slot === 'evening') return used(r.slot) ? hold('held_budget', next, `${r.slot} slot already used`) : send(`${r.slot} slot`);\nif (r.slot === 'floating') {\n  if (r.priority !== 'blocking') return hold('held_budget', next, 'floating slot is for Blocking items; waits for the next fixed slot');\n  return used('floating') ? hold('held_budget', next, 'floating slot already used today') : send('floating slot (Blocking)');\n}\nreturn hold('held_budget', next, 'non-urgent: waits for the next fixed slot');\n"
+          }
+        }
+      },
+      {
+        "type": "addNode",
+        "node": {
+          "name": "Allowed?",
+          "type": "n8n-nodes-base.if",
+          "typeVersion": 2.2,
+          "position": [
+            1680,
+            -400
+          ],
+          "parameters": {
+            "conditions": {
+              "combinator": "and",
+              "conditions": [
+                {
+                  "leftValue": "={{ $json.action === 'send' }}",
+                  "operator": {
+                    "type": "boolean",
+                    "operation": "true",
+                    "singleValue": true
+                  },
+                  "rightValue": ""
+                }
+              ],
+              "options": {
+                "caseSensitive": true,
+                "leftValue": "",
+                "typeValidation": "loose"
+              }
+            },
+            "options": {}
+          }
+        }
+      },
+      {
+        "type": "addNode",
+        "node": {
+          "name": "Return to hold",
+          "type": "n8n-nodes-base.postgres",
+          "typeVersion": 2.6,
+          "position": [
+            1904,
+            -288
+          ],
+          "parameters": {
+            "operation": "executeQuery",
+            "query": "UPDATE outbox SET status = $2, release_after = $3::timestamptz, decided_reason = $4 WHERE id = $1::uuid AND status = 'sending' RETURNING id, status;",
+            "options": {
+              "queryReplacement": "={{ [$json.outbox_id, $json.status, $json.release_after, $json.reason] }}"
+            }
+          }
+        }
+      },
+      {
+        "type": "removeConnection",
+        "source": "Mark sending",
+        "target": "Email?",
+        "sourceIndex": 0
+      },
+      {
+        "type": "addConnection",
+        "source": "Mark sending",
+        "target": "Read reservation",
+        "sourceIndex": 0
+      },
+      {
+        "type": "addConnection",
+        "source": "Read reservation",
+        "target": "Recheck",
+        "sourceIndex": 0
+      },
+      {
+        "type": "addConnection",
+        "source": "Recheck",
+        "target": "Allowed?",
+        "sourceIndex": 0
+      },
+      {
+        "type": "addConnection",
+        "source": "Allowed?",
+        "target": "Email?",
+        "sourceIndex": 0
+      },
+      {
+        "type": "addConnection",
+        "source": "Allowed?",
+        "target": "Return to hold",
+        "sourceIndex": 1
+      },
+      {
+        "type": "addConnection",
+        "source": "Return to hold",
+        "target": "Out",
+        "sourceIndex": 0
+      }
+    ]
+  }
+}

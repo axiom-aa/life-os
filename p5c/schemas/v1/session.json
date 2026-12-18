@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "session.json",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "user",
+    "server",
+    "features",
+    "push"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "user": {
+      "type": "object",
+      "required": [
+        "login",
+        "displayName"
+      ],
+      "properties": {
+        "login": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        }
+      }
+    },
+    "server": {
+      "type": "object",
+      "required": [
+        "contract",
+        "gateway",
+        "time",
+        "timezone"
+      ],
+      "properties": {
+        "contract": {
+          "type": "string",
+          "pattern": "^1\\.\\d+\\.\\d+$"
+        },
+        "time": {
+          "$ref": "common.json#/$defs/timestamp"
+        },
+        "timezone": {
+          "type": "string"
+        }
+      }
+    },
+    "features": {
+      "type": "object",
+      "required": [
+        "views",
+        "progress",
+        "commands",
+        "push",
+        "companion"
+      ],
+      "properties": {
+        "views": {
+          "type": "object",
+          "required": [
+            "goals",
+            "goalDetail",
+            "goalHistory",
+            "tasks",
+            "projects",
+            "decisions",
+            "inbox",
+            "today",
+            "notifications",
+            "reviews",
+            "rewards"
+          ]
+        },
+        "progress": {
+          "type": "object",
+          "required": [
+            "scope",
+            "banking",
+            "outcome",
+            "plannedWorkExcludesCancelled",
+            "history"
+          ]
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "push": {
+          "type": "boolean"
+        },
+        "companion": {
+          "type": "boolean"
+        }
+      }
+    },
+    "areas": {
+      "description": "Contract 1.3: the Areas capture and promote file under. Areas with unknown sensitivity are left out. Optional: an older server sends none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "private"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f-]{32,36}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "private": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "push": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "vapidPublicKey"
+          ],
+          "properties": {
+            "vapidPublicKey": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{87}$"
+            }
+          }
+        },
+        {
+          "const": null
+        }
+      ]
+    }
+  },
+  "if": {
+    "properties": {
+      "features": {
+        "type": "object",
+        "required": [
+          "push"
+        ],
+        "properties": {
+          "push": {
+            "const": true
+          }
+        }
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "push": {
+        "type": "object"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "push": {
+        "const": null
+      }
+    }
+  }
+}

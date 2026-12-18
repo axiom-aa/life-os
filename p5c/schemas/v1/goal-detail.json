@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "goal-detail.json",
+  "type": "object",
+  "required": [
+    "goal",
+    "progress",
+    "milestones",
+    "projects",
+    "openTasks",
+    "planApproval"
+  ],
+  "properties": {
+    "goal": {
+      "type": "object",
+      "required": [
+        "ref",
+        "status",
+        "area",
+        "metric",
+        "unit",
+        "baseline",
+        "target",
+        "startDate",
+        "targetDate"
+      ],
+      "not": {
+        "required": [
+          "currentValue"
+        ]
+      },
+      "properties": {
+        "ref": {
+          "$ref": "common.json#/$defs/ref"
+        },
+        "baseline": {
+          "$ref": "common.json#/$defs/numOrNull"
+        },
+        "target": {
+          "$ref": "common.json#/$defs/numOrNull"
+        },
+        "startDate": {
+          "$ref": "common.json#/$defs/dateOrNull"
+        },
+        "targetDate": {
+          "$ref": "common.json#/$defs/dateOrNull"
+        }
+      }
+    },
+    "progress": {
+      "type": "object",
+      "required": [
+        "outcome",
+        "milestones",
+        "scope",
+        "effort",
+        "display",
+        "lastChange"
+      ],
+      "properties": {
+        "outcome": {
+          "type": "object",
+          "required": [
+            "state",
+            "label"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "observed",
+                "not_measured",
+                "no_metric"
+              ]
+            },
+            "observed": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number"
+                },
+                "on": {
+                  "$ref": "common.json#/$defs/date"
+                },
+                "verified": {
+                  "type": "boolean"
+                },
+                "source": {
+                  "enum": [
+                    "you",
+                    "workflow"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "milestones": {
+          "type": "object",
+          "required": [
+            "authoritative",
+            "percent",
+            "weightsValid"
+          ],
+          "properties": {
+            "percent": {
+              "$ref": "common.json#/$defs/percentOrNull"
+            },
+            "weightsValid": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "recovery": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "hours": {
+                  "$ref": "common.json#/$defs/numOrNull"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "scope": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "common.json#/$defs/scope"
+            }
+          ]
+        },
+        "effort": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "actualMinutes": {
+              "$ref": "common.json#/$defs/numOrNull"
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        },
+        "display": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "trackHours": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0
+            },
+            "trackReason": {
+              "enum": [
+                "first_plan",
+                "first_snapshot",
+                "rescaled"
+              ]
+            }
+          }
+        },
+        "lastChange": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "common.json#/$defs/event"
+            }
+          ]
+        }
+      }
+    },
+    "milestones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ref",
+          "sequence",
+          "weight",
+          "status",
+          "completionPercent",
+          "taskDerivedPercent",
+          "estHours",
+          "rewardWorthy",
+          "banking",
+          "expected"
+        ],
+        "properties": {
+          "ref": {
+            "$ref": "common.json#/$defs/ref"
+          },
+          "sequence": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "weight": {
+            "$ref": "common.json#/$defs/numOrNull"
+          },
+          "status": {
+            "type": "string"
+          },
+          "completionPercent": {
+            "$ref": "common.json#/$defs/percentOrNull"
+          },
+          "taskDerivedPercent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -1,
+            "maximum": 100
+          },
+          "estHours": {
+            "$ref": "common.json#/$defs/numOrNull"
+          },
+          "targetDate": {
+            "$ref": "common.json#/$defs/dateOrNull"
+          },
+          "rewardWorthy": {
+            "type": "boolean"
+          },
+          "banking": {
+            "type": "object",
+            "required": [
+              "state",
+              "bankedHours",
+              "bankedOn",
+              "obsoleteHours",
+              "scopeSizeHours",
+              "scopeDoneHours",
+              "check"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "banked",
+                  "provisional",
+                  "unestimated",
+                  "reopened"
+                ]
+              },
+              "bankedOn": {
+                "$ref": "common.json#/$defs/dateOrNull"
+              },
+              "check": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "expected": {
+            "type": "object",
+            "required": [
+              "status",
+              "completionPercent",
+              "estHours",
+              "bankedHours",
+              "obsoleteHours"
+            ]
+          }
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "$ref": "common.json#/$defs/ref"
+      }
+    },
+    "openTasks": {
+      "type": "array",
+      "items": {
+        "$ref": "common.json#/$defs/task"
+      }
+    },
+    "planApproval": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "ref": {
+          "$ref": "common.json#/$defs/ref"
+        },
+        "appliedState": {
+          "enum": [
+            "awaiting_answer",
+            "recorded",
+            "applied",
+            "apply_failed"
+          ]
+        }
+      }
+    }
+  }
+}

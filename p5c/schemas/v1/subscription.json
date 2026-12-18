@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "subscription.json",
+  "type": "object",
+  "required": [
+    "endpoint",
+    "keys"
+  ],
+  "properties": {
+    "endpoint": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 1000,
+      "pattern": "^https://"
+    },
+    "keys": {
+      "type": "object",
+      "required": [
+        "p256dh",
+        "auth"
+      ],
+      "properties": {
+        "p256dh": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{87}$"
+        },
+        "auth": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22}$"
+        }
+      }
+    },
+    "replaces": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "refreshOnly": {
+      "type": "boolean"
+    },
+    "expirationTime": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  }
+}

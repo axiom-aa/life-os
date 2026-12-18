@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "command-result.json",
+  "type": "object",
+  "required": [
+    "status",
+    "verified",
+    "verifiedWhat",
+    "next",
+    "entity",
+    "events",
+    "warnings",
+    "replayed",
+    "requestId"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "applied",
+        "recorded",
+        "queued",
+        "matched_existing",
+        "rejected",
+        "unverified",
+        "conflict",
+        "preview"
+      ]
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "verifiedWhat": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "next": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "entity": {
+      "$ref": "common.json#/$defs/refOrNull"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "replayed": {
+      "type": "boolean"
+    },
+    "requestId": {
+      "type": "string"
+    },
+    "preview": {
+      "description": "Contract 1.4 (import.preview only): what the pasted answer holds and what would happen to each item. Nothing is written.",
+      "type": "object",
+      "required": [
+        "format",
+        "app",
+        "label",
+        "summary",
+        "duplicate",
+        "items",
+        "counts"
+      ],
+      "properties": {
+        "format": {
+          "enum": [
+            "lifeos.import.v1"
+          ]
+        },
+        "app": {
+          "enum": [
+            "ChatGPT",
+            "Claude",
+            "Gemini",
+            "Other"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "object"
+        },
+        "duplicate": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "on": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "kind",
+              "title",
+              "note",
+              "include",
+              "locked",
+              "parentKey",
+              "area",
+              "needsArea",
+              "details"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "goal",
+                  "project",
+                  "task",
+                  "decision",
+                  "commitment",
+                  "idea"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "include": {
+                "type": "boolean"
+              },
+              "locked": {
+                "type": "boolean"
+              },
+              "parentKey": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "area": {
+                "type": "object",
+                "required": [
+                  "primary",
+                  "secondary"
+                ],
+                "properties": {
+                  "primary": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "secondary": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "needsArea": {
+                "type": "boolean"
+              },
+              "details": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "counts": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

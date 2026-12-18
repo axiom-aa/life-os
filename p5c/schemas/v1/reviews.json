@@ -1,0 +1,360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reviews.json",
+  "allOf": [
+    {
+      "$ref": "envelope.json"
+    },
+    {
+      "type": "object",
+      "required": [
+        "resource",
+        "data"
+      ],
+      "properties": {
+        "resource": {
+          "const": "reviews"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "date",
+            "today",
+            "state",
+            "opensAt",
+            "closesAt",
+            "dayOverCapacity",
+            "tasks",
+            "counts",
+            "answers",
+            "weekly"
+          ],
+          "properties": {
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "today": {
+              "type": "string",
+              "format": "date"
+            },
+            "state": {
+              "enum": [
+                "not_ready",
+                "open",
+                "closed"
+              ]
+            },
+            "opensAt": {
+              "type": "string"
+            },
+            "closesAt": {
+              "type": "string"
+            },
+            "dayOverCapacity": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "tasks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "ref",
+                  "status",
+                  "completed",
+                  "cancelled",
+                  "plannedReason",
+                  "plannedLabel",
+                  "inReview",
+                  "estMinutes",
+                  "actualMinutes",
+                  "deferCount",
+                  "answer",
+                  "answerLabel",
+                  "canAnswer",
+                  "needsMinutes",
+                  "expected"
+                ],
+                "properties": {
+                  "ref": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "title",
+                      "url",
+                      "private"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^[A-Fa-f0-9]{8}-(?:[A-Fa-f0-9]{4}-){3}[A-Fa-f0-9]{12}$"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "private": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "completed": {
+                    "type": "boolean"
+                  },
+                  "cancelled": {
+                    "type": "boolean"
+                  },
+                  "plannedReason": {
+                    "enum": [
+                      "briefing_top",
+                      "scheduled",
+                      "due"
+                    ]
+                  },
+                  "plannedLabel": {
+                    "type": "string"
+                  },
+                  "inReview": {
+                    "type": "boolean"
+                  },
+                  "estMinutes": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "actualMinutes": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "deferCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "answer": {
+                    "enum": [
+                      "out_of_time",
+                      "more_important",
+                      "bigger",
+                      "avoiding",
+                      null
+                    ]
+                  },
+                  "answerLabel": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "canAnswer": {
+                    "type": "boolean"
+                  },
+                  "needsMinutes": {
+                    "type": "boolean"
+                  },
+                  "expected": {
+                    "type": "object",
+                    "required": [
+                      "status",
+                      "actualMinutes"
+                    ],
+                    "properties": {
+                      "status": {
+                        "type": "string"
+                      },
+                      "actualMinutes": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 0
+                      }
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "counts": {
+              "type": "object",
+              "required": [
+                "planned",
+                "completed",
+                "open",
+                "answered",
+                "toAnswer",
+                "missingMinutes"
+              ],
+              "properties": {
+                "planned": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "completed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "open": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "answered": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "toAnswer": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "missingMinutes": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "answers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "properties": {
+                  "value": {
+                    "enum": [
+                      "out_of_time",
+                      "more_important",
+                      "bigger",
+                      "avoiding"
+                    ]
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "weekly": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "weekStart",
+                    "weekEnd",
+                    "generatedAt",
+                    "source",
+                    "lead",
+                    "sections",
+                    "recommendations",
+                    "numbers"
+                  ],
+                  "properties": {
+                    "weekStart": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "weekEnd": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "generatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "source": {
+                      "enum": [
+                        "model",
+                        "code"
+                      ]
+                    },
+                    "lead": {
+                      "type": "string"
+                    },
+                    "sections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "n",
+                          "key",
+                          "question",
+                          "answer",
+                          "items"
+                        ],
+                        "properties": {
+                          "n": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "question": {
+                            "type": "string"
+                          },
+                          "answer": {
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "recommendations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "text",
+                          "refs"
+                        ],
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "refs": {
+                            "type": "array",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "numbers": {
+                      "type": "object"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

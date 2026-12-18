@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "envelope.json",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "resource",
+    "generatedAt",
+    "sourceSyncedAt",
+    "stale",
+    "cacheAgeSeconds",
+    "data",
+    "omitted",
+    "warnings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "resource": {
+      "type": "string"
+    },
+    "generatedAt": {
+      "$ref": "common.json#/$defs/timestamp"
+    },
+    "sourceSyncedAt": {
+      "$ref": "common.json#/$defs/timestamp"
+    },
+    "stale": {
+      "type": "boolean"
+    },
+    "cacheAgeSeconds": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "data": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "omitted": {
+      "type": "object",
+      "required": [
+        "sensitivityUnknown"
+      ],
+      "properties": {
+        "sensitivityUnknown": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "enum": [
+              "formula_unreadable",
+              "partial_rollup",
+              "stale_cache",
+              "weights_invalid",
+              "history_incomplete",
+              "no_briefing"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "data": {
+        "type": "null"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "resource": {
+        "const": "today"
+      },
+      "warnings": {
+        "contains": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "const": "no_briefing"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

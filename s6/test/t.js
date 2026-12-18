@@ -1,0 +1,32 @@
+const fs=require('fs');
+const run=(f,input,nodes)=>{const w=a=>({first:()=>a[0],all:()=>a});const $=n=>{if(!(n in nodes))throw new Error('nx '+n);return w(nodes[n].map(j=>({json:j})))};return new Function('$input','$',fs.readFileSync('../src/'+f+'.js','utf8'))(w(input.map(j=>({json:j}))),$).map(i=>i.json)};
+let pass=0,fail=0;const ok=(c,n,x)=>{if(c)pass++;else{fail++;console.log('FAIL',n,JSON.stringify(x))}};
+const G='758c09a7-ef16-4cae-8545-00cdf707da49';
+const plan={plan_id:'pabc123',goal_id:G,goal_title:'ZZ TEST S6 goal',schedule:{total_hours:26},goal_updates:[{key:'targetDate',label:'Target Date',from:null,to:'2027-01-01'},{key:'outcomeType',from:null,to:'Creation'}],
+ milestones:[{seq:1,weight:40,est_hours:10},{seq:2,weight:60,est_hours:16}]};
+const page=(id,ref)=>({id,properties:{'Plan Ref':{type:'rich_text',rich_text:[{plain_text:ref}]}}});
+const nodes={'Pick plan row':[{pick:{reasoning:''}}],'Decide action':[{plan,pick:{row_id:'dc7585a7-35b9-446d-a804-ac982fd26aa1'}}],Context:[{user_id:'owner'}],
+ 'Verify reads':[{key:'milestones'},{key:'tasks'}],'Query verify':[{object:'list',results:[page('m1','pabc123#M1'),page('m2','pabc123#M2'),page('x','other#M1')]},{object:'list',results:[]}]};
+const V={ok:true,problems:[],row_update:{row_id:'r',patch_body:{},markdown:'\n---\nApplied ✓'}};
+let b=run('build_plan_events',[V],nodes)[0];
+ok(b.hasEvents&&b.events.length===3&&b.events[0].kind==='plan_applied'&&b.events[0].after.targetDate==='2027-01-01'&&b.events[0].after.totalHours===26&&b.events[0].reason===null&&b.events[0].is_test,'plan event',b.events[0]);
+ok(b.events[1].milestone_id==='m1'&&b.events[1].after._exists===true&&b.events[1].after.estHours===10&&b.events[2].milestone_id==='m2','milestone events',b.events.slice(1));
+ok(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(b.events[0].request_id)&&b.events.every(e=>e.request_id===b.events[0].request_id),'uuid',b.events[0].request_id);
+ok(run('build_plan_events',[V],nodes)[0].events[0].request_id===b.events[0].request_id,'deterministic');
+ok(/'first_plan'/.test(b.display_sql)&&/40\b/.test(b.display_sql),'display 26/0.65=40',b.display_sql);
+ok(run('build_plan_events',[{ok:false,row_update:{}}],nodes)[0].hasEvents===false,'not verified → no events');
+const n2=JSON.parse(JSON.stringify(nodes));n2['Pick plan row'][0].pick.reasoning='retry [s6-history-fault]';
+ok(run('build_plan_events',[V],n2)[0].events[0].kind==='not_a_kind','fault marker on ZZ');
+const n3=JSON.parse(JSON.stringify(n2));n3['Decide action'][0].plan.goal_title='Real goal';
+ok(run('build_plan_events',[V],n3)[0].events[0].kind==='plan_applied','fault marker ignored on real goal');
+let a=run('after_plan_events',[{}],{'Build plan events':[b],'Record plan events':[{ok:true,recorded:3}],'Set track scale':[{track_hours:40}]})[0];
+ok(a.history_failed===false&&a.row_update.markdown==='\n---\nApplied ✓','after ok',a);
+a=run('after_plan_events',[{}],{'Build plan events':[b],'Record plan events':[{ok:false,failed:3}],'Set track scale':[{}]})[0];
+ok(a.history_failed===true&&/history event not recorded/.test(a.row_update.markdown),'after failed',a);
+a=run('after_plan_events',[{}],{'Build plan events':[b],'Record plan events':[{error:{message:'x'}}]})[0];
+ok(a.history_failed===true,'record error');
+a=run('after_plan_events',[{}],{'Build plan events':[{hasEvents:false,verify:{ok:false,row_update:{markdown:'m'}}}]})[0];
+ok(a.history_failed===false&&a.row_update.markdown==='m','skip path');
+const n4=JSON.parse(JSON.stringify(nodes));n4['Pick plan row'][0].pick.reasoning='  Looks right  ';
+ok(run('build_plan_events',[V],n4)[0].events.every(e=>e.reason==='Looks right'),'reason from Pick plan row');
+console.log(pass+' passed, '+fail+' failed');

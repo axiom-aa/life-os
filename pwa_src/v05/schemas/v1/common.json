@@ -1,0 +1,254 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "common.json",
+ "$defs": {
+  "id": {
+   "type": "string",
+   "minLength": 1
+  },
+  "ref": {
+   "type": "object",
+   "required": [
+    "id",
+    "title",
+    "url",
+    "private"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "url": {
+     "type": "string"
+    },
+    "private": {
+     "type": "boolean"
+    }
+   }
+  },
+  "refOrNull": {
+   "oneOf": [
+    {
+     "type": "null"
+    },
+    {
+     "$ref": "common.json#/$defs/ref"
+    }
+   ]
+  },
+  "date": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+  },
+  "dateOrNull": {
+   "oneOf": [
+    {
+     "type": "null"
+    },
+    {
+     "$ref": "common.json#/$defs/date"
+    }
+   ]
+  },
+  "timestamp": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+  },
+  "numOrNull": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "percentOrNull": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "minimum": 0,
+   "maximum": 100
+  },
+  "labelOrNull": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "event": {
+   "type": "object",
+   "required": [
+    "eventId",
+    "kind",
+    "occurredAt",
+    "label",
+    "explained"
+   ],
+   "properties": {
+    "eventId": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    },
+    "occurredAt": {
+     "$ref": "common.json#/$defs/timestamp"
+    },
+    "reason": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "explained": {
+     "type": "boolean"
+    },
+    "label": {
+     "type": "string"
+    }
+   }
+  },
+  "task": {
+   "type": "object",
+   "required": [
+    "ref",
+    "status",
+    "project",
+    "milestone",
+    "area",
+    "estMinutes",
+    "actualMinutes",
+    "energy",
+    "dueDate",
+    "scheduledFor",
+    "deferCount",
+    "createdBy",
+    "blockedBy",
+    "expected"
+   ],
+   "properties": {
+    "ref": {
+     "$ref": "common.json#/$defs/ref"
+    },
+    "status": {
+     "type": "string"
+    },
+    "project": {
+     "$ref": "common.json#/$defs/refOrNull"
+    },
+    "milestone": {
+     "$ref": "common.json#/$defs/refOrNull"
+    },
+    "area": {
+     "$ref": "common.json#/$defs/refOrNull"
+    },
+    "estMinutes": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "actualMinutes": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "energy": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "dueDate": {
+     "$ref": "common.json#/$defs/dateOrNull"
+    },
+    "scheduledFor": {
+     "$ref": "common.json#/$defs/dateOrNull"
+    },
+    "deferCount": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "createdBy": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "blockedBy": {
+     "type": "array",
+     "items": {
+      "$ref": "common.json#/$defs/ref"
+     }
+    },
+    "expected": {
+     "type": "object",
+     "required": [
+      "status",
+      "actualMinutes"
+     ]
+    }
+   }
+  },
+  "scope": {
+   "type": "object",
+   "required": [
+    "unit",
+    "banked",
+    "provisional",
+    "obsolete",
+    "remaining",
+    "total",
+    "percent",
+    "unestimatedMilestones",
+    "label"
+   ],
+   "properties": {
+    "unit": {
+     "enum": [
+      "hours-equivalent"
+     ]
+    },
+    "banked": {
+     "$ref": "common.json#/$defs/numOrNull"
+    },
+    "provisional": {
+     "$ref": "common.json#/$defs/numOrNull"
+    },
+    "obsolete": {
+     "$ref": "common.json#/$defs/numOrNull"
+    },
+    "remaining": {
+     "$ref": "common.json#/$defs/numOrNull"
+    },
+    "total": {
+     "$ref": "common.json#/$defs/numOrNull"
+    },
+    "percent": {
+     "$ref": "common.json#/$defs/percentOrNull"
+    },
+    "unestimatedMilestones": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "label": {
+     "type": "string"
+    },
+    "note": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  }
+ }
+}

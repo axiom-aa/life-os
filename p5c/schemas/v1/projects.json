@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "projects.json",
+  "type": "object",
+  "required": [
+    "projects"
+  ],
+  "properties": {
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ref",
+          "status",
+          "goal",
+          "nextAction",
+          "targetDate",
+          "lastRecordedActivity",
+          "plannedWork"
+        ],
+        "properties": {
+          "ref": {
+            "$ref": "common.json#/$defs/ref"
+          },
+          "goal": {
+            "$ref": "common.json#/$defs/refOrNull"
+          },
+          "nextAction": {
+            "$ref": "common.json#/$defs/refOrNull"
+          },
+          "targetDate": {
+            "$ref": "common.json#/$defs/dateOrNull"
+          },
+          "lastRecordedActivity": {
+            "type": "object",
+            "required": [
+              "on",
+              "daysAgo",
+              "band",
+              "label"
+            ],
+            "properties": {
+              "on": {
+                "$ref": "common.json#/$defs/dateOrNull"
+              },
+              "daysAgo": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "band": {
+                "enum": [
+                  "recent",
+                  "going_quiet",
+                  "stalled",
+                  "unknown"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "pattern": "^Last recorded activity"
+              }
+            }
+          },
+          "plannedWork": {
+            "type": "object",
+            "required": [
+              "doneMinutes",
+              "totalMinutes",
+              "unestimatedTasks",
+              "excludesCancelled",
+              "openTasks",
+              "label"
+            ],
+            "properties": {
+              "doneMinutes": {
+                "$ref": "common.json#/$defs/numOrNull"
+              },
+              "totalMinutes": {
+                "$ref": "common.json#/$defs/numOrNull"
+              },
+              "unestimatedTasks": {
+                "type": "integer"
+              },
+              "excludesCancelled": {
+                "type": "boolean"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

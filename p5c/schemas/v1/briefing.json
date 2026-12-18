@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "briefing.json",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "date",
+    "generatedAt",
+    "title",
+    "capacity",
+    "load",
+    "top",
+    "deferred",
+    "goals",
+    "commitmentsDue",
+    "decisionsWaiting",
+    "source",
+    "omitted",
+    "warnings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "title": {
+      "type": "string"
+    },
+    "capacity": {
+      "type": "object",
+      "required": [
+        "availableMinutes",
+        "deepMinutes",
+        "known",
+        "basis",
+        "label"
+      ],
+      "properties": {
+        "availableMinutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "deepMinutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "known": {
+          "type": "boolean"
+        },
+        "basis": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "load": {
+      "type": "object",
+      "required": [
+        "plannedMinutes",
+        "overMinutes",
+        "markedTasks",
+        "label"
+      ],
+      "properties": {
+        "plannedMinutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "overMinutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "markedTasks": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "top": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "task",
+          "rank",
+          "reason"
+        ],
+        "properties": {
+          "task": {
+            "type": "object"
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "deferred": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "task",
+          "reason",
+          "reasonLabel",
+          "reasonCode"
+        ],
+        "properties": {
+          "task": {
+            "type": "object"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "reasonLabel": {
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "goals": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "commitmentsDue": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "decisionsWaiting": {
+      "type": "object"
+    },
+    "source": {
+      "enum": [
+        "code",
+        "model"
+      ]
+    },
+    "omitted": {
+      "type": "object",
+      "required": [
+        "sensitivityUnknown"
+      ],
+      "properties": {
+        "sensitivityUnknown": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {}
+    }
+  }
+}
