@@ -6,6 +6,8 @@ Anthropic Messages API with JSON-schema structured output (no agent nodes).
 
 ## Capture and understanding
 
+Source: [`p3/`](../p3) (Code nodes as `.js` files; `node p3/build.mjs` rebuilds importable workflows).
+
 | Workflow | What it does | Nodes |
 |---|---|---|
 | `01_conversation_sync` | Receives an AI chat from the bookmarklet, skips duplicates by content hash, has the LLM extract goals, tasks, decisions and ideas, validates them in code and saves each to Notion | Webhook (header auth), Code, Crypto, Notion, If, Respond to Webhook, HTTP Request, Loop Over Items, Execute Workflow, Wait, Stop and Error |

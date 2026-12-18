@@ -6,4 +6,5 @@ cd "$(dirname "$0")"
 sh p5c/verification/regress.sh
 (cd phase4 && sh build.sh >/dev/null && node test/run_tests.js)
 (cd p2d/import_chat && node test/run.test.mjs)
+node p3/build.mjs
 echo "All suites passed."

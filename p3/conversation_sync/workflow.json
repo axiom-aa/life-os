@@ -1,0 +1,1483 @@
+{
+  "name": "01_conversation_sync",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "life-os/sync",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -96,
+        0
+      ],
+      "id": "43967b8b-2ae8-44fa-8634-c5da70e5fc13",
+      "name": "Webhook",
+      "webhookId": "ba03b766-5e37-49fa-affd-06f3ac221766",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wPCmEXEZfdP82fxx",
+          "name": "Life OS webhook key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/conversation_sync/src/01_normalise.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        0
+      ],
+      "id": "5519372e-fa44-4a55-9fa5-bb878854e073",
+      "name": "Normalise"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "   { \"status\": \"duplicate\", \"message\": \"Already synced\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1152,
+        -160
+      ],
+      "id": "31688d71-eacb-43ce-8a7d-2ac2a00e9f21",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "value": "={{ $json.transcript }}",
+        "dataPropertyName": "contentHash"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -48
+      ],
+      "id": "e68b9210-8a09-4788-bdad-64fc4b33a0d1",
+      "name": "Hash"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "d607cb38-86b4-4efc-b667-55aada2396e7",
+          "mode": "list",
+          "cachedResultName": "Conversations"
+        },
+        "limit": 1,
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Content Hash|rich_text",
+              "condition": "equals",
+              "richTextValue": "={{ $json.contentHash }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        672,
+        -32
+      ],
+      "id": "e12566eb-b469-4b77-9080-d2f0187c19f5",
+      "name": "Get many database pages",
+      "alwaysOutputData": true,
+      "credentials": {
+        "notionApi": {
+          "id": "70CjGGkAhgwL0TiQ",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bb910cf0-c315-4653-a0cd-03b1f03f9cd2",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        0
+      ],
+      "id": "e24da830-9e90-45ee-8ea5-8cbfabd72f50",
+      "name": "Is duplicate"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "d607cb38-86b4-4efc-b667-55aada2396e7",
+          "mode": "list",
+          "cachedResultName": "Conversations"
+        },
+        "title": "={{ $('Normalise').first().json.title }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Platform|select",
+              "selectValue": "={{ $('Normalise').item.json.platform }}"
+            },
+            {
+              "key": "Date|date",
+              "date": "={{ $('Normalise').first().json.capturedAt }}"
+            },
+            {
+              "key": "URL|url",
+              "urlValue": "={{ $('Normalise').first().json.url }}"
+            },
+            {
+              "key": "Conversation ID|rich_text",
+              "textContent": "={{ $('Normalise').first().json.conversationId }}"
+            },
+            {
+              "key": "Content Hash|rich_text",
+              "textContent": "={{ $('Hash').first().json.contentHash }}"
+            },
+            {
+              "key": "Sync Status|select",
+              "selectValue": "Pending"
+            },
+            {
+              "key": "Sensitivity|select",
+              "selectValue": "={{ $('Normalise').first().json.sensitivity }}"
+            },
+            {
+              "key": "Extractor Version|rich_text",
+              "textContent": "1.0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        96
+      ],
+      "id": "4cbfff92-e994-4e1d-a205-93e83fefc81d",
+      "name": "Create a database page",
+      "credentials": {
+        "notionApi": {
+          "id": "70CjGGkAhgwL0TiQ",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "=   { \"status\": \"created\", \"page_id\": \"{{ $json.id }}\", \"url\": \"{{ $json.url }}\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1408,
+        32
+      ],
+      "id": "48c96f77-3e92-4c90-bbbe-df94b9f83a46",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "94d4a325-d0d7-4c5f-b57c-fa8c881e6dcd",
+          "mode": "list",
+          "cachedResultName": "Areas"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        1408,
+        240
+      ],
+      "id": "ea3b9232-471f-41ba-b679-d22887d6c169",
+      "name": "Read Areas",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "credentials": {
+        "notionApi": {
+          "id": "70CjGGkAhgwL0TiQ",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "e9cce342-1db9-47e9-9c78-ce683dbee867",
+          "mode": "list",
+          "cachedResultName": "Goals"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        1616,
+        240
+      ],
+      "id": "1c201dae-4513-471c-91a5-9f1c8e499722",
+      "name": "Read Goals",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "credentials": {
+        "notionApi": {
+          "id": "70CjGGkAhgwL0TiQ",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "003df1d5-0b95-4942-895e-d1e29ff8834b",
+          "mode": "list",
+          "cachedResultName": "Projects"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        1824,
+        240
+      ],
+      "id": "d2dca7a4-71ff-4d1a-a304-d629ff48ac97",
+      "name": "Read Projects",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "credentials": {
+        "notionApi": {
+          "id": "70CjGGkAhgwL0TiQ",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "6591d564-f876-49b7-b994-bc28840e96d9",
+          "mode": "list",
+          "cachedResultName": "Decisions"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        2032,
+        240
+      ],
+      "id": "1ea4e63b-91d0-4499-8d1d-8e8c6fe657f0",
+      "name": "Read Decisions",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "credentials": {
+        "notionApi": {
+          "id": "70CjGGkAhgwL0TiQ",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/conversation_sync/src/02_build_extractor_input.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2256,
+        240
+      ],
+      "id": "3585be17-79cb-4d2b-a548-0307b0f18be6",
+      "name": "Build extractor input"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/conversation_sync/src/03_build_extractor_request.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2480,
+        240
+      ],
+      "id": "b7f9e43e-5cd4-4677-abdd-0ca904680823",
+      "name": "Build extractor request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=   {{ JSON.stringify($json.requestBody) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2704,
+        240
+      ],
+      "id": "d665d5ca-f744-4d8d-a1c3-ff8a1aaa5c48",
+      "name": "Call extractor",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "anthropicApi": {
+          "id": "h2wgcM7ttoTEVC4o",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/conversation_sync/src/04_validate_extraction.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2928,
+        240
+      ],
+      "id": "7057dc2a-64b9-4472-be32-42c8e7a51662",
+      "name": "Validate extraction"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b55c045b-120c-41ca-b0cc-80e73928b5a4",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3152,
+        240
+      ],
+      "id": "eb0f4a57-2b29-40b9-8028-894d31558150",
+      "name": "Extraction OK?"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "0764216a-e243-4b57-9344-4665f6f3433d",
+          "mode": "list",
+          "cachedResultName": "Inbox"
+        },
+        "title": "=Extraction failed — {{ $('Normalise').first().json.title }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Type|select",
+              "selectValue": "Extraction Failed"
+            },
+            {
+              "key": "Detail|rich_text",
+              "textContent": "={{ $json.error }}"
+            },
+            {
+              "key": "Status|select",
+              "selectValue": "New"
+            },
+            {
+              "key": "Source Conversation|relation",
+              "relationValue": [
+                "={{ $('Create a database page').first().json.id }}"
+              ]
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        3376,
+        336
+      ],
+      "id": "2603df99-bba2-42b8-8c5e-1004fe071af2",
+      "name": "Inbox: extraction failed",
+      "credentials": {
+        "notionApi": {
+          "id": "70CjGGkAhgwL0TiQ",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Extraction failed: {{ $('Validate extraction').first().json.error }}"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3824,
+        336
+      ],
+      "id": "893122ae-2583-4d8c-a75d-08b3b8e71c07",
+      "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3e341388-1f4f-4b03-9f97-58e6d1ac9cd3",
+              "leftValue": "={{ $json.messageCount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        240,
+        0
+      ],
+      "id": "df3ced9c-8282-4c69-9e6c-a244f6c1df10",
+      "name": "Has messages?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"status\": \"empty\", \"message\": \"No messages captured\" }",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        432,
+        128
+      ],
+      "id": "0b3f9b15-36cb-4050-95bf-849bc28b140f",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/conversation_sync/src/05_build_conversation_update.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3376,
+        128
+      ],
+      "id": "05c7239e-73fc-4a14-8fee-281b8c67d680",
+      "name": "Build conversation update"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.notion.com/v1/pages/{{ $json.pageId }}/markdown",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2026-03-11"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.briefBody) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3600,
+        128
+      ],
+      "id": "5eae41dc-c56d-461a-bbe4-3c1995d1ad87",
+      "name": "Write brief",
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "4eQKZQZjNTzS8iA1",
+          "name": "Notion bearer (HTTP)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.notion.com/v1/pages/{{ $('Build conversation update').first().json.pageId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2026-03-11"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build conversation update').first().json.propertiesBody) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3824,
+        128
+      ],
+      "id": "d4c2cd8a-87c7-4b32-9271-9c4c75738ffa",
+      "name": "Update conversation",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "4eQKZQZjNTzS8iA1",
+          "name": "Notion bearer (HTTP)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/conversation_sync/src/06_check_conversation_write.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4048,
+        128
+      ],
+      "id": "37d6e87d-c80e-443a-86f0-6dd580aec119",
+      "name": "Check conversation write"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $('Create a database page').first().json.id }}",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Sync Status|select",
+              "selectValue": "Failed"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        3600,
+        336
+      ],
+      "id": "033cc80b-ce6d-4dc8-b796-99d9502d5cfb",
+      "name": "Mark conversation failed",
+      "credentials": {
+        "notionApi": {
+          "id": "70CjGGkAhgwL0TiQ",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/conversation_sync/src/07_context.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4272,
+        128
+      ],
+      "id": "d4576ffc-d354-460d-9c92-a7c13bd0f73b",
+      "name": "Context"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6d7ac8c8-558f-4640-9e12-49edff90c283",
+              "leftValue": "={{ $('Check conversation write').first().json.extraction.items.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4496,
+        128
+      ],
+      "id": "3d8ce21e-a134-4dff-b8b7-b2d7443d784d",
+      "name": "Any items?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/conversation_sync/src/08_prepare_items.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5088,
+        -64
+      ],
+      "id": "481c6f86-5246-4157-9b31-ebe8dc35c875",
+      "name": "Prepare items"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        5424,
+        96
+      ],
+      "id": "9a0262e0-8fc0-4448-ac75-d884f0077336",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/conversation_sync/src/09_resolve_parent.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5584,
+        144
+      ],
+      "id": "0c789ff6-3744-42b2-a2cd-1cdd12f72982",
+      "name": "Resolve parent"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7i4v6l31KctdF9J5",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7i4v6l31KctdF9J5",
+          "cachedResultName": "sub_reconcile_item"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        5760,
+        144
+      ],
+      "id": "fc5dce69-0a97-426e-80ce-d48325ee9049",
+      "name": "Reconcile item"
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5904,
+        144
+      ],
+      "id": "d392d032-2b75-4185-9ef9-34ba35a9de3e",
+      "name": "Wait",
+      "webhookId": "40d2b39b-e8fc-4cc0-9e10-81275d36aaf8"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/conversation_sync/src/10_summarise_reconciliation.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5632,
+        -64
+      ],
+      "id": "add947a5-f5e9-48fe-9391-35be0b1c2802",
+      "name": "Summarise reconciliation"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.notion.com/v1/pages/{{ $json.conversationPageId }}/markdown",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2026-03-11"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.appendBody) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5792,
+        -64
+      ],
+      "id": "97b025c5-49c9-4ee8-a655-9bec2fe07ea6",
+      "name": "Append sync summary",
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "4eQKZQZjNTzS8iA1",
+          "name": "Notion bearer (HTTP)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "302b8e3a-af13-4171-bd35-cfbfcddbf592",
+              "leftValue": "={{ $('Summarise reconciliation').first().json.needsApproval }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6016,
+        -64
+      ],
+      "id": "8665f5c5-e6f0-4776-95e1-edfc65fdbe6e",
+      "name": "Needs approval?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.notion.com/v1/pages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2026-03-11"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Summarise reconciliation').first().json.approvalBody) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        6240,
+        -160
+      ],
+      "id": "6c426167-a24f-4ee6-8dcc-679611fd2304",
+      "name": "Create approval request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "4eQKZQZjNTzS8iA1",
+          "name": "Notion bearer (HTTP)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.notion.com/v1/pages/{{ $('Summarise reconciliation').first().json.conversationPageId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2026-03-11"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Summarise reconciliation').first().json.statusBody) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        6400,
+        -48
+      ],
+      "id": "7874e1b8-f1db-464d-b9b6-9214496c6c52",
+      "name": "Mark reconciled",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "4eQKZQZjNTzS8iA1",
+          "name": "Notion bearer (HTTP)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/conversation_sync/src/11_check_reconciled.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6624,
+        -48
+      ],
+      "id": "8011f713-78bc-4ff5-9a36-9ef5b74511a7",
+      "name": "Check reconciled"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "d607cb38-86b4-4efc-b667-55aada2396e7",
+          "mode": "list",
+          "cachedResultName": "Conversations"
+        },
+        "returnAll": true,
+        "filterType": "manual",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Conversation ID|rich_text",
+              "condition": "equals",
+              "richTextValue": "={{ $('Normalise').first().json.conversationId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        4800,
+        -16
+      ],
+      "id": "1fcc5c93-8c54-4569-a2d2-66843f4b8e71",
+      "name": "Same-chat syncs",
+      "alwaysOutputData": true,
+      "credentials": {
+        "notionApi": {
+          "id": "70CjGGkAhgwL0TiQ",
+          "name": "Notion account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalise",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise": {
+      "main": [
+        [
+          {
+            "node": "Has messages?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash": {
+      "main": [
+        [
+          {
+            "node": "Get many database pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many database pages": {
+      "main": [
+        [
+          {
+            "node": "Is duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is duplicate": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a database page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a database page": {
+      "main": [
+        [
+          {
+            "node": "Read Areas",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Areas": {
+      "main": [
+        [
+          {
+            "node": "Read Goals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Goals": {
+      "main": [
+        [
+          {
+            "node": "Read Projects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Projects": {
+      "main": [
+        [
+          {
+            "node": "Read Decisions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Decisions": {
+      "main": [
+        [
+          {
+            "node": "Build extractor input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build extractor input": {
+      "main": [
+        [
+          {
+            "node": "Build extractor request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build extractor request": {
+      "main": [
+        [
+          {
+            "node": "Call extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call extractor": {
+      "main": [
+        [
+          {
+            "node": "Validate extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate extraction": {
+      "main": [
+        [
+          {
+            "node": "Extraction OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraction OK?": {
+      "main": [
+        [
+          {
+            "node": "Build conversation update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Inbox: extraction failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inbox: extraction failed": {
+      "main": [
+        [
+          {
+            "node": "Mark conversation failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has messages?": {
+      "main": [
+        [
+          {
+            "node": "Hash",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build conversation update": {
+      "main": [
+        [
+          {
+            "node": "Write brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write brief": {
+      "main": [
+        [
+          {
+            "node": "Update conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update conversation": {
+      "main": [
+        [
+          {
+            "node": "Check conversation write",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark conversation failed": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check conversation write": {
+      "main": [
+        [
+          {
+            "node": "Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Context": {
+      "main": [
+        [
+          {
+            "node": "Any items?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any items?": {
+      "main": [
+        [
+          {
+            "node": "Same-chat syncs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarise reconciliation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare items": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Summarise reconciliation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resolve parent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve parent": {
+      "main": [
+        [
+          {
+            "node": "Reconcile item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reconcile item": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise reconciliation": {
+      "main": [
+        [
+          {
+            "node": "Append sync summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append sync summary": {
+      "main": [
+        [
+          {
+            "node": "Needs approval?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs approval?": {
+      "main": [
+        [
+          {
+            "node": "Create approval request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark reconciled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create approval request": {
+      "main": [
+        [
+          {
+            "node": "Mark reconciled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark reconciled": {
+      "main": [
+        [
+          {
+            "node": "Check reconciled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Same-chat syncs": {
+      "main": [
+        [
+          {
+            "node": "Prepare items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "9j30di4A3DCJ9MmY",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}

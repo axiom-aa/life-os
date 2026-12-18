@@ -1,0 +1,454 @@
+{
+  "name": "sub_reconcile_item",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f1e847d3-de36-45ec-8136-bf8dc385af2d",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/reconcile_item/src/01_plan.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "4f02115f-5204-4f20-9f1b-1acbc500c2b5",
+      "name": "Plan"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c037298e-a6bc-49f7-a8dd-26138739a87a",
+              "leftValue": "={{ $json.needsQuery }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "e523b3e8-aca5-47ec-b604-049abf69d0d6",
+      "name": "Needs query?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.query.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2026-03-11"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.query.body) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        704,
+        -96
+      ],
+      "id": "d277b983-1c29-4259-8e33-b1b646cf30bb",
+      "name": "Query candidates",
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "4eQKZQZjNTzS8iA1",
+          "name": "Notion bearer (HTTP)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/reconcile_item/src/02_decide.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        16
+      ],
+      "id": "66e76ac3-d630-492a-8172-e337f65d2fef",
+      "name": "Decide"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1d544c6f-e765-45c5-94d8-ec04062735ae",
+              "leftValue": "={{ $json.needsModel }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1168,
+        16
+      ],
+      "id": "7d03b80b-a00f-4feb-bb2c-26f2d7132de2",
+      "name": "Needs model?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=   {{ JSON.stringify($json.requestBody) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1376,
+        -96
+      ],
+      "id": "fae6b806-d932-4d19-ad6b-65791a9c8255",
+      "name": "Call reconciler",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "anthropicApi": {
+          "id": "h2wgcM7ttoTEVC4o",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/reconcile_item/src/03_apply_policy.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        32
+      ],
+      "id": "7711e7d9-5be8-4291-9cca-fed9f217f1f3",
+      "name": "Apply policy"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "77693697-bc09-4f3f-a909-45aa4595b161",
+              "leftValue": "={{ $json.write !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1808,
+        32
+      ],
+      "id": "a6015000-699a-4992-9a57-348b3bda9412",
+      "name": "Has write?"
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.write.method }}",
+        "url": "={{ $json.write.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2026-03-11"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.write.body) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2048,
+        -80
+      ],
+      "id": "d66094d0-6194-4bfa-b581-e41c58175b87",
+      "name": "Write to Notion",
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "4eQKZQZjNTzS8iA1",
+          "name": "Notion bearer (HTTP)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Source: p3/reconcile_item/src/04_check_write.js"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2272,
+        -80
+      ],
+      "id": "6f8303b0-17fc-4c8d-a347-a7365d6d8ca1",
+      "name": "Check write"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"user_id\": {{ JSON.stringify($json.user_id ?? null) }},\n  \"temp_id\": {{ JSON.stringify($json.temp_id ?? null) }},\n  \"ladder\": {{ JSON.stringify($json.ladder ?? null) }},\n  \"title\": {{ JSON.stringify($json.title ?? null) }},\n  \"area\": {{ JSON.stringify($json.area ?? null) }},\n  \"outcome\": {{ JSON.stringify($json.outcome ?? null) }},\n  \"db\": {{ JSON.stringify($json.db ?? null) }},\n  \"target_id\": {{ JSON.stringify($json.target_id ?? null) }},\n  \"url\": {{ JSON.stringify($json.url ?? null) }},\n  \"level\": {{ JSON.stringify($json.level ?? null) }},\n  \"similarity\": {{ JSON.stringify($json.similarity ?? null) }},\n  \"reason\": {{ JSON.stringify($json.reason ?? '') }},\n  \"proposals\": {{ JSON.stringify($json.proposals ?? []) }},\n  \"noted\": {{ JSON.stringify($json.noted ?? null) }},\n  \"confirmed\": {{ JSON.stringify($json.confirmed ?? null) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2496,
+        48
+      ],
+      "id": "ba28f326-67cf-4a0b-bb16-1456327bdeed",
+      "name": "Result"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan": {
+      "main": [
+        [
+          {
+            "node": "Needs query?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs query?": {
+      "main": [
+        [
+          {
+            "node": "Query candidates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query candidates": {
+      "main": [
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide": {
+      "main": [
+        [
+          {
+            "node": "Needs model?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs model?": {
+      "main": [
+        [
+          {
+            "node": "Call reconciler",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Apply policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call reconciler": {
+      "main": [
+        [
+          {
+            "node": "Apply policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply policy": {
+      "main": [
+        [
+          {
+            "node": "Has write?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has write?": {
+      "main": [
+        [
+          {
+            "node": "Write to Notion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write to Notion": {
+      "main": [
+        [
+          {
+            "node": "Check write",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check write": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "9j30di4A3DCJ9MmY",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}

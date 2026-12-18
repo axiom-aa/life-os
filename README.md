@@ -100,6 +100,7 @@ Folders follow the build phases. The live n8n workflows are the source of truth 
 | [`p5b/`](p5b) | `sub_send_message` and `05b_release_outbox`: outbox, budget, push adapter |
 | [`p6/`](p6) · [`p6b/`](p6b) | Evening review + morning close · weekly review |
 | [`phase4/`](phase4) | Goal decomposer and plan apply step |
+| [`p3/`](p3) | Capture and understanding: `01_conversation_sync` (LLM extraction, validation) and `sub_reconcile_item` (matching and authority rules). Each Code node is a `.js` file in `src/` |
 | [`p1/api-read/`](p1/api-read) · [`p2/api-command/`](p2/api-command) | The app's read and command APIs |
 | [`p2d/import_chat/`](p2d/import_chat) | Import goals and plans from another AI chat |
 | [`s4/`](s4) · [`s5/`](s5) · [`s6/`](s6) | Progress tracking: banking and commands, nightly snapshot, apply-step history |
