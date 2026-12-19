@@ -2,7 +2,7 @@
 
 **A self-hosted planning system that turns what I commit to in AI chats into a realistic daily plan.**
 
-**Live demo:** the app runs in your browser with synthetic data (GitHub Pages link in the repo's About panel) · **Tests:** `sh test.sh`
+**Live demo:** [axiom-aa.github.io/life-os](https://axiom-aa.github.io/life-os/) — the app runs in your browser with synthetic data · **Tests:** `sh test.sh`
 
 > AI chats are where intentions are generated. Life OS is where they get arbitrated against the finite capacity of an actual life.
 
