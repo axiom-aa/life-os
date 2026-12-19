@@ -395,7 +395,7 @@ test('writes: the master switch, manual runs, allowWrites and asOf', () => {
   assert.strictEqual(ctx(null).writes.storeBriefing, true);                                   // 06:30 run
   assert.strictEqual(ctx({ asOf: null }).writes_blocked, 'manual_run');
   assert.strictEqual(ctx({ asOf: null, allowWrites: true }).writes.setScheduledFor, true);
-  assert.strictEqual(ctx({ asOf: '2026-12-19', allowWrites: true }).writes_blocked, 'as_of_override');
+  assert.strictEqual(ctx({ asOf: '2000-01-01', allowWrites: true }).writes_blocked, 'as_of_override');
   const off = src.replace('const WRITES_ENABLED = true;', 'const WRITES_ENABLED = false;');
   const r0 = makeRunner(); assert.strictEqual(r0.codeSrc('Context', off)[0].json.writes_blocked, 'writes_disabled');
 });
