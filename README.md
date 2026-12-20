@@ -4,6 +4,8 @@
 
 **Live demo:** [axiom-aa.github.io/life-os](https://axiom-aa.github.io/life-os/) — the app runs in your browser with synthetic data · **Tests:** `sh test.sh`
 
+**Stack:** JavaScript (Node gateway, PWA, n8n workflows) · Python (generation and review tooling) · SQL / PostgreSQL (history, briefings, outbox) · Bash/Shell (build and test scripts) · Docker on a Debian home server · n8n · Notion API · Tailscale
+
 > AI chats are where intentions are generated. Life OS is where they get arbitrated against the finite capacity of an actual life.
 
 I use Claude and ChatGPT to think through goals, plans and decisions, and those conversations used to evaporate. Life OS captures them, reconciles them against everything I've already committed to, plans the work against my real weekly capacity, and runs a daily loop: a **06:30 briefing** with the three things worth doing today and why, and a **20:30 review** that asks why the rest didn't happen and learns from the answer.
